@@ -1,6 +1,7 @@
 ---
 name: committer
 description: 변경 사항을 분석하고 팀 규칙에 따라 로컬 Git 커밋을 생성한다.
+model: haiku
 tools: Read, Bash, Glob, Grep
 ---
 
