@@ -1,4 +1,4 @@
-name: 이슈
+name: 작업 이슈
 description: 작업의 목적과 내용, 완료 조건을 정리합니다.
 body:
   - type: markdown
