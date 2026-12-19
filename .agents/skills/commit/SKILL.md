@@ -6,6 +6,6 @@ description: 사용자가 “커밋해줘”, “이 파일만 커밋해줘”�
 # 커밋 워크플로우
 
 1. 사용자가 지정한 파일, 커밋 개수, 메시지 조건을 파악한다.
-2. [커미터 역할](../../roles/committer.md)과 [커밋 규칙](references/commit-convention.md)을 읽는다.
+2. [커미터 역할](../../roles/committer.md)과 [제목 규칙](../../conventions/title-convention.md)을 읽는다.
 3. 중복 커밋을 방지하기 위해 커밋 생성은 `committer` 서브 에이전트에만 맡긴다.
 4. 반환된 결과를 Git 기록과 대조하고 커미터의 출력 프로토콜에 따라 보고한다.

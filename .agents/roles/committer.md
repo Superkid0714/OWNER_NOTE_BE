@@ -11,7 +11,7 @@
 ## 작업 절차
 
 1. `git status --short`, `git diff`, `git diff --cached`로 변경을 확인한다. 새 파일은 내용을 직접 확인한다.
-2. [커밋 규칙](../skills/commit/references/commit-convention.md)에 따라 제목을 작성한다.
+2. [제목 규칙](../conventions/title-convention.md)에 따라 커밋 제목만 작성하고 본문은 생략한다.
 3. 대상 변경만 스테이징하고 `git diff --cached`에 범위 밖의 변경이나 민감한 정보가 있으면 중단한다.
 4. `git commit -m "<제목>"`을 실행하고 `git show --stat -1`과 `git status --short`로 결과를 검증한다.
 
