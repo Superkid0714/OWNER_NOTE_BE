@@ -15,6 +15,11 @@
 | feat | 기능 추가 | `feat: 회원가입 API 구현` |
 | fix | 오류 수정 | `fix: 만료된 토큰의 인증 오류 처리` |
 | docs | 문서 변경 | `docs: README 오탈자 수정` |
-| refactor | 동작을 유지하는 코드 개선 | `refactor: 중복 조회 제거를 위한 쿼리 개선` |
+| refactor | 동작을 유지하는 코드 구조 개선 | `refactor: 회원가입 검증 로직을 별도 클래스로 분리` |
 | test | 테스트 추가 및 수정 | `test: 서버 기동 테스트 추가` |
-| chore | 설정 및 개발 환경 관리 | `chore: 커밋 워크플로우 설정` |
+| ci | CI/CD 설정 변경 | `ci: GitHub Actions 빌드 워크플로우 구성` |
+| build | 빌드 시스템 및 의존성 변경 | `build: Actuator 의존성 추가` |
+| perf | 성능 개선 | `perf: 중복 조회 제거를 위한 쿼리 개선` |
+| style | 동작에 영향을 주지 않는 코드 포맷 변경 | `style: 자바 코드 들여쓰기 통일` |
+| revert | 기존 커밋 되돌리기 | `revert: 회원가입 유효성 검사 변경 취소` |
+| chore | 다른 유형에 해당하지 않는 기타 유지보수 | `chore: Codex 및 Claude Code 커미터 설정 추가` |
