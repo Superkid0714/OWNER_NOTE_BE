@@ -15,6 +15,8 @@ body:
     attributes:
       label: 목적
       description: 이 작업이 필요한 이유를 적어 주세요.
+    validations:
+      required: true
   - type: textarea
     id: tasks
     attributes:
@@ -23,6 +25,8 @@ body:
       placeholder: |
         - [ ] 프로필 조회 API 구현
         - [ ] 테스트 작성
+    validations:
+      required: true
   - type: textarea
     id: acceptance
     attributes:
