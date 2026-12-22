@@ -1,0 +1,45 @@
+name: 백엔드 이미지 검증
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owner-note-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-image:
+    name: 이미지 빌드 및 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Linux 이미지 빌드 및 Gradle 테스트
+        run: docker build --platform linux/amd64 --tag "owner-note-be:$GITHUB_SHA" .
+      - name: Spring Boot 헬스 체크
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --rm --detach --name owner-note-ci --publish 127.0.0.1:18080:8080 "owner-note-be:$GITHUB_SHA"
+          trap 'docker stop owner-note-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --max-time 3 http://127.0.0.1:18080/actuator/health | jq -e '.status == "UP"' >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs owner-note-ci >&2 || true
+          exit 1
