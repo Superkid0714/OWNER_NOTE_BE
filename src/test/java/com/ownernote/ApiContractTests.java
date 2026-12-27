@@ -1,8 +1,13 @@
 package com.ownernote;
 
+import com.ownernote.deal.controller.dto.CompleteWorkRequest;
+import com.ownernote.deal.controller.dto.CompleteWorkResponse;
+import com.ownernote.deal.controller.dto.DealStage;
+import com.ownernote.deal.controller.dto.WorkCompletionInvoiceChoice;
 import com.ownernote.estimate.controller.dto.CreateDealRequest;
 import com.ownernote.estimate.controller.dto.EstimateParseResult;
 import com.ownernote.estimate.controller.dto.SharedDocumentResponse;
+import com.ownernote.invoice.controller.dto.InvoiceAction;
 import com.ownernote.payment.controller.dto.ChangePaymentDueDateRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +21,8 @@ import java.time.OffsetDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ApiContractTests {
+    private static final String COMPLETE_WORK_PATH = "/api/v1/deals/{dealId}/work/complete";
+
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     @Test
@@ -61,6 +68,46 @@ class ApiContractTests {
         assertThat(invoice.path("remainingAmount").asLong()).isEqualTo(70_000L);
         assertThat(OffsetDateTime.parse(invoice.path("sendRequestedAt").asString()).toInstant())
                 .isEqualTo(OffsetDateTime.parse(response.at("/invoice/sendRequestedAt").asString()).toInstant());
+    }
+
+    @Test
+    @DisplayName("청구서 없이 넘어가면 한 요청에서 작업 완료와 청구 건너뛰기를 반환한다")
+    void completeWorkAndSkipInvoice() throws IOException {
+        CompleteWorkResponse response = completeWorkExample("skip", WorkCompletionInvoiceChoice.SKIP_INVOICE);
+
+        assertThat(response.stage()).isEqualTo(DealStage.AWAITING_PAYMENT);
+        assertThat(response.invoiceAction()).isEqualTo(InvoiceAction.SKIPPED);
+        assertThat(response.remainingAmount()).isPositive();
+    }
+
+    @Test
+    @DisplayName("청구서 작성을 선택하면 청구 처리 없이 작업 완료 상태를 반환한다")
+    void completeWorkBeforeWritingInvoice() throws IOException {
+        CompleteWorkResponse response = completeWorkExample("prepare", WorkCompletionInvoiceChoice.PREPARE_INVOICE);
+
+        assertThat(response.stage()).isEqualTo(DealStage.WORK_COMPLETED);
+        assertThat(serialize(response).has("invoiceAction")).isFalse();
+    }
+
+    @Test
+    @DisplayName("전액을 받았다면 작업 완료와 함께 거래를 종료한다")
+    void closeAlreadyPaidDeal() throws IOException {
+        CompleteWorkResponse response = completeWorkExample("paid", WorkCompletionInvoiceChoice.ALREADY_PAID);
+
+        assertThat(response.stage()).isEqualTo(DealStage.PAID);
+        assertThat(response.invoiceAction()).isEqualTo(InvoiceAction.NOT_REQUIRED);
+        assertThat(response.remainingAmount()).isZero();
+        assertThat(response.fullyPaidAt()).isNotNull();
+    }
+
+    private CompleteWorkResponse completeWorkExample(String name, WorkCompletionInvoiceChoice choice) throws IOException {
+        JsonNode request = example(COMPLETE_WORK_PATH, "post", "requestBody", name);
+        assertThat(serialize(new CompleteWorkRequest(choice))).isEqualTo(request);
+
+        JsonNode json = example(COMPLETE_WORK_PATH, "post", "responses/200", name);
+        CompleteWorkResponse response = mapper.treeToValue(json, CompleteWorkResponse.class);
+        assertThat(response.workCompletedAt()).isNotNull();
+        return response;
     }
 
     private JsonNode serialize(Object dto) {

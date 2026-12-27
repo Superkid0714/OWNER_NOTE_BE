@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "OwnerNote API",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "description": "OwnerNote 앱 연동용 명세 초안입니다. 우선순위와 검토 중인 항목은 각 API 설명에 표시했습니다. 금액은 원 단위, 날짜 기준은 한국 시간입니다. 예시의 ID와 링크는 테스트용입니다."
   },
   "servers": [
@@ -4978,8 +4978,8 @@
           "거래·작업"
         ],
         "operationId": "completeWork",
-        "summary": "작업 완료",
-        "description": "P0 · 로그인\n\n작업일이 없어도 완료할 수 있습니다. 미수금이 있으면 청구서를 보낼지 건너뛸지 선택한 뒤 호출합니다. 선택 없이 닫으면 작업 중으로 남습니다. 전액을 받았다면 선택 없이 바로 거래를 종료합니다.\n\n작업 완료와 청구 처리는 별도 요청으로 구성한 초안입니다.",
+        "summary": "작업 완료 및 청구 방법 선택",
+        "description": "P0 · 로그인\n\n작업일이 없어도 완료할 수 있습니다. 받을 돈이 남아 있으면 청구서를 보낼지 건너뛸지 선택한 뒤 호출합니다. 선택하지 않고 닫으면 요청을 보내지 않고 작업 중으로 남습니다.\n\n- `SKIP_INVOICE` · ‘청구서 없이 넘어가기’를 누르면 작업 완료 시각과 청구 건너뛰기를 한 번에 저장합니다. 청구서는 만들지 않고 입금 대기로 전환합니다. 받을 돈 목록에 남습니다.\n- `PREPARE_INVOICE` · 작업 완료 후 청구서 작성 화면으로 이동합니다. 작성 중 나와도 작업 완료 상태를 유지합니다. 실제 발송은 청구서 발송 API에서 처리합니다.\n- `ALREADY_PAID` · 전액을 받았다면 선택 화면 없이 이 값으로 요청합니다. 작업을 완료하고 거래를 종료합니다.\n\n서버에서 거래 상태와 잔액을 확인하고 한 트랜잭션에서 처리합니다. 실패하면 작업 완료 시각과 청구 처리 결과 모두 저장하지 않습니다. 처리 결과가 바뀌기 전에 같은 선택으로 재시도하면 처음 기록한 완료 시각과 처리 결과를 반환합니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -4987,7 +4987,7 @@
         ],
         "responses": {
           "200": {
-            "description": "처리 완료",
+            "description": "작업 완료와 선택한 청구 방법을 반영한 거래 상태입니다.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -4999,11 +4999,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkProgressResponse"
+                  "$ref": "#/components/schemas/CompleteWorkResponse"
                 },
                 "examples": {
-                  "example": {
-                    "summary": "성공 예시",
+                  "skip": {
+                    "summary": "청구서 없이 넘어가기",
+                    "value": {
+                      "dealId": "301",
+                      "stage": "AWAITING_PAYMENT",
+                      "workConfirmedAt": "2026-12-27T18:10:00+09:00",
+                      "receivedAmount": 50000,
+                      "remainingAmount": 110000,
+                      "workCompletedAt": "2026-12-28T16:00:00+09:00",
+                      "invoiceAction": "SKIPPED"
+                    }
+                  },
+                  "prepare": {
+                    "summary": "청구서 작성으로 이동",
                     "value": {
                       "dealId": "301",
                       "stage": "WORK_COMPLETED",
@@ -5014,7 +5026,7 @@
                     }
                   },
                   "paid": {
-                    "summary": "전액 입금된 거래",
+                    "summary": "전액 입금 후 바로 완료",
                     "value": {
                       "dealId": "301",
                       "stage": "PAID",
@@ -5031,7 +5043,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED · 입력 내용을 확인해 주세요.",
+            "description": "VALIDATION_FAILED · 본문을 읽을 수 없거나 invoiceChoice가 없거나 허용된 값이 아닙니다.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -5047,14 +5059,36 @@
                 },
                 "examples": {
                   "example": {
-                    "summary": "입력 내용을 확인해 주세요.",
+                    "summary": "청구 방법 누락",
                     "value": {
                       "error": {
                         "code": "VALIDATION_FAILED",
                         "message": "입력 내용을 확인해 주세요.",
                         "requestId": "req_example_28_400",
                         "retryable": false,
-                        "details": []
+                        "details": [
+                          {
+                            "field": "invoiceChoice",
+                            "code": "REQUIRED"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "invalidChoice": {
+                    "summary": "지원하지 않는 청구 방법",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION_FAILED",
+                        "message": "청구 방법을 다시 선택해 주세요.",
+                        "requestId": "req_example_28_invalid_choice",
+                        "retryable": false,
+                        "details": [
+                          {
+                            "field": "invoiceChoice",
+                            "code": "INVALID_VALUE"
+                          }
+                        ]
                       }
                     }
                   }
@@ -5127,7 +5161,7 @@
             }
           },
           "409": {
-            "description": "INVALID_DEAL_STAGE · 현재 거래 단계에서는 처리할 수 없어요.",
+            "description": "INVALID_DEAL_STAGE · 현재 거래 단계에서는 처리할 수 없어요.\n\nBALANCE_CHANGED · 남은 돈과 선택한 청구 방법이 맞지 않습니다. 거래를 다시 조회해 주세요.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -5153,6 +5187,18 @@
                         "details": []
                       }
                     }
+                  },
+                  "balanceChanged": {
+                    "summary": "거래 조회 후 잔액이 달라진 경우",
+                    "value": {
+                      "error": {
+                        "code": "BALANCE_CHANGED",
+                        "message": "남은 금액이 달라졌어요. 거래를 다시 확인해 주세요.",
+                        "requestId": "req_example_28_balance_changed",
+                        "retryable": false,
+                        "details": []
+                      }
+                    }
                   }
                 }
               }
@@ -5172,7 +5218,37 @@
             "example": "301",
             "description": "거래 ID"
           }
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteWorkRequest"
+              },
+              "examples": {
+                "skip": {
+                  "summary": "청구서 없이 넘어가기",
+                  "value": {
+                    "invoiceChoice": "SKIP_INVOICE"
+                  }
+                },
+                "prepare": {
+                  "summary": "청구서 작성으로 이동",
+                  "value": {
+                    "invoiceChoice": "PREPARE_INVOICE"
+                  }
+                },
+                "paid": {
+                  "summary": "전액 입금 후 바로 완료",
+                  "value": {
+                    "invoiceChoice": "ALREADY_PAID"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/deals/{dealId}/invoice-context": {
@@ -5649,7 +5725,7 @@
         ],
         "operationId": "sendInvoice",
         "summary": "청구서 발송 요청",
-        "description": "범위 확인 · 로그인\n\n청구서와 조정 항목을 저장하고 기존 거래 링크로 공유합니다. 보내기 버튼을 누르면 청구·입금 대기로 전환합니다. 청구금액이 0원이면 발송 없이 거래를 종료합니다.\n\nreceivedAmountAtIssue와 invoiceAmount는 발송 당시 금액입니다. 이후 입금 내역이 바뀌면 receivedAmount와 remainingAmount를 다시 계산합니다. 입금 예정일은 선택입니다. 발송 전 견적이나 입금 내역이 바뀌면 금액을 다시 확인합니다.",
+        "description": "범위 확인 · 로그인\n\n작업 완료에서 PREPARE_INVOICE를 선택한 뒤 실제로 보낼 때 호출합니다. 청구서와 조정 항목을 저장하고 기존 거래 링크로 공유합니다. 보내기 버튼을 누르면 청구·입금 대기로 전환합니다. 청구금액이 0원이면 발송 없이 거래를 종료합니다.\n\nreceivedAmountAtIssue와 invoiceAmount는 발송 당시 금액입니다. 이후 입금 내역이 바뀌면 receivedAmount와 remainingAmount를 다시 계산합니다. 입금 예정일은 선택입니다. 발송 전 견적이나 입금 내역이 바뀌면 금액을 다시 확인합니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -6366,197 +6442,6 @@
             },
             "example": "demo-share-301",
             "description": "거래별 공유 토큰입니다. 견적 수정이나 청구서 발송 후에도 같은 링크를 사용합니다."
-          }
-        ]
-      }
-    },
-    "/api/v1/deals/{dealId}/invoice/skip": {
-      "post": {
-        "tags": [
-          "청구서"
-        ],
-        "operationId": "skipInvoice",
-        "summary": "청구서 건너뛰기",
-        "description": "P0 후보 · 로그인\n\n작업을 완료한 뒤 청구서 없이 입금 대기로 이동합니다. 청구 단계는 건너뜀으로 표시하고 받을 돈 목록에 남깁니다.",
-        "security": [
-          {
-            "OwnerNoteBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "처리 완료",
-            "headers": {
-              "X-Request-Id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkProgressResponse"
-                },
-                "examples": {
-                  "example": {
-                    "summary": "성공 예시",
-                    "value": {
-                      "dealId": "301",
-                      "stage": "AWAITING_PAYMENT",
-                      "workConfirmedAt": "2026-12-27T18:10:00+09:00",
-                      "receivedAmount": 50000,
-                      "remainingAmount": 110000,
-                      "workCompletedAt": "2026-12-28T16:00:00+09:00",
-                      "invoiceAction": "SKIPPED"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "VALIDATION_FAILED · 입력 내용을 확인해 주세요.",
-            "headers": {
-              "X-Request-Id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "example": {
-                    "summary": "입력 내용을 확인해 주세요.",
-                    "value": {
-                      "error": {
-                        "code": "VALIDATION_FAILED",
-                        "message": "입력 내용을 확인해 주세요.",
-                        "requestId": "req_example_32_400",
-                        "retryable": false,
-                        "details": []
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "UNAUTHENTICATED · 다시 로그인해 주세요.",
-            "headers": {
-              "X-Request-Id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "example": {
-                    "summary": "다시 로그인해 주세요.",
-                    "value": {
-                      "error": {
-                        "code": "UNAUTHENTICATED",
-                        "message": "다시 로그인해 주세요.",
-                        "requestId": "req_example_32_401",
-                        "retryable": false,
-                        "details": []
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "RESOURCE_NOT_FOUND · 요청한 정보를 찾을 수 없어요.",
-            "headers": {
-              "X-Request-Id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "example": {
-                    "summary": "요청한 정보를 찾을 수 없어요.",
-                    "value": {
-                      "error": {
-                        "code": "RESOURCE_NOT_FOUND",
-                        "message": "요청한 정보를 찾을 수 없어요.",
-                        "requestId": "req_example_32_404",
-                        "retryable": false,
-                        "details": []
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "INVALID_DEAL_STAGE · 현재 거래 단계에서는 처리할 수 없어요.",
-            "headers": {
-              "X-Request-Id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/NoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "example": {
-                    "summary": "현재 거래 단계에서는 처리할 수 없어요.",
-                    "value": {
-                      "error": {
-                        "code": "INVALID_DEAL_STAGE",
-                        "message": "현재 거래 단계에서는 처리할 수 없어요.",
-                        "requestId": "req_example_32_409",
-                        "retryable": false,
-                        "details": []
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "dealId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "pattern": "^\\S+$"
-            },
-            "example": "301",
-            "description": "거래 ID"
           }
         ]
       }
@@ -9292,6 +9177,145 @@
       }
     },
     "schemas": {
+      "CompleteWorkRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invoiceChoice"
+        ],
+        "properties": {
+          "invoiceChoice": {
+            "type": "string",
+            "enum": [
+              "SKIP_INVOICE",
+              "PREPARE_INVOICE",
+              "ALREADY_PAID"
+            ],
+            "description": "청구서 없이 넘어가기, 청구서 작성, 전액 입금 후 완료 중 하나를 보냅니다."
+          }
+        }
+      },
+      "CompleteWorkResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "description": "거래 ID"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/DealStage"
+          },
+          "workConfirmedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "작업 확정 일시"
+          },
+          "workCompletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "작업 완료 일시"
+          },
+          "invoiceAction": {
+            "$ref": "#/components/schemas/InvoiceAction"
+          },
+          "fullyPaidAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "전액 입금 완료 시각"
+          },
+          "receivedAmount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "현재까지 받은 돈 (원)"
+          },
+          "remainingAmount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "현재 받을 돈 (원)"
+          }
+        },
+        "required": [
+          "dealId",
+          "stage",
+          "workCompletedAt",
+          "receivedAmount",
+          "remainingAmount"
+        ],
+        "oneOf": [
+          {
+            "title": "청구 건너뜀",
+            "required": [
+              "invoiceAction"
+            ],
+            "properties": {
+              "stage": {
+                "const": "AWAITING_PAYMENT"
+              },
+              "invoiceAction": {
+                "const": "SKIPPED"
+              },
+              "remainingAmount": {
+                "minimum": 1
+              }
+            },
+            "not": {
+              "required": [
+                "fullyPaidAt"
+              ]
+            }
+          },
+          {
+            "title": "청구서 작성 전",
+            "properties": {
+              "stage": {
+                "const": "WORK_COMPLETED"
+              },
+              "remainingAmount": {
+                "minimum": 1
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "invoiceAction"
+                  ]
+                },
+                {
+                  "required": [
+                    "fullyPaidAt"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "title": "전액 입금",
+            "required": [
+              "invoiceAction",
+              "fullyPaidAt"
+            ],
+            "properties": {
+              "stage": {
+                "const": "PAID"
+              },
+              "invoiceAction": {
+                "const": "NOT_REQUIRED"
+              },
+              "remainingAmount": {
+                "const": 0
+              }
+            }
+          }
+        ]
+      },
       "VoiceEstimateRequest": {
         "type": "object",
         "additionalProperties": false,
