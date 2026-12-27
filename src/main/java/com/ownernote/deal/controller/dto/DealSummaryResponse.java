@@ -5,6 +5,7 @@ public record DealSummaryResponse(
         Integer inProgressCount,
         Integer workCompletedCount,
         Integer awaitingPaymentCount,
-        Integer overdueCount
+        Integer overdueCount,
+        Boolean hasDeals
 ) {
 }

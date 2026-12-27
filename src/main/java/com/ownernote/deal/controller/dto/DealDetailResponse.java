@@ -1,5 +1,6 @@
 package com.ownernote.deal.controller.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ownernote.estimate.controller.dto.EstimateResponse;
 import com.ownernote.invoice.controller.dto.InvoiceAction;
 import com.ownernote.payment.controller.dto.PaymentResponse;
@@ -11,6 +12,7 @@ import java.util.List;
 /**
  * 생략 가능한 필드: workScheduledAt, paymentDueDate, workConfirmedAt, workCompletedAt, invoiceAction, fullyPaidAt, invoiceId
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record DealDetailResponse(
         String dealId,
         String name,
