@@ -1,7 +1,7 @@
 package com.ownernote.deal.controller.dto;
 
 public record DealSummaryResponse(
-        Integer estimateCount,
+        Integer confirmedCount,
         Integer inProgressCount,
         Integer workCompletedCount,
         Integer awaitingPaymentCount,

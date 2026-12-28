@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "OwnerNote API",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "OwnerNote 앱 연동용 명세 초안입니다. 우선순위와 검토 중인 항목은 각 API 설명에 표시했습니다. 금액은 원 단위, 날짜 기준은 한국 시간입니다. 예시의 ID와 링크는 테스트용입니다."
   },
   "servers": [
@@ -4963,7 +4963,7 @@
                   "example": {
                     "summary": "성공 예시",
                     "value": {
-                      "estimateCount": 2,
+                      "confirmedCount": 2,
                       "inProgressCount": 3,
                       "workCompletedCount": 6,
                       "awaitingPaymentCount": 5,
@@ -4977,7 +4977,7 @@
                     "summary": "거래가 없는 홈",
                     "value": {
                       "hasDeals": false,
-                      "estimateCount": 0,
+                      "confirmedCount": 0,
                       "inProgressCount": 0,
                       "workCompletedCount": 0,
                       "awaitingPaymentCount": 0,
@@ -8435,7 +8435,7 @@
         ],
         "operationId": "listSettlements",
         "summary": "정산 목록·합계",
-        "description": "P0 · 로그인\n\n작업을 마치고 받을 돈이 남은 거래를 입금 예정일이 빠른 순으로 조회합니다. 예정일이 없으면 맨 아래에 두고, 같은 날짜는 거래 ID 내림차순으로 정합니다. dueFilter를 생략하면 전체 탭입니다.\n\nitems와 totalCount 및 totalRemainingAmount에는 선택한 탭을 반영합니다. totalCount와 합계는 페이지를 자르기 전에 계산합니다. dueCounts는 탭 필터를 적용하기 전 건수라 다른 탭으로 이동해도 같은 값을 사용합니다. 월 수납액은 실제 입금일, 월 완료 건수는 입금 완료일로 집계합니다. 두 월별 값에는 미수 목록의 탭과 페이지 조건을 적용하지 않습니다. 조회 기간에 사용할 기준일은 검토 중입니다.",
+        "description": "P0 · 로그인\n\n작업을 마치고 받을 돈이 남은 거래를 입금 예정일이 빠른 순으로 조회합니다. 예정일이 없으면 맨 아래에 두고, 같은 날짜는 거래 ID 내림차순으로 정합니다. dueFilter를 생략하면 전체 탭입니다. 이번 주 탭은 한국 날짜 기준 오늘부터 이번 주 일요일까지이며, 오늘 예정 건은 오늘 탭과 이번 주 탭에 모두 포함됩니다.\n\nitems와 totalCount 및 totalRemainingAmount에는 선택한 탭을 반영합니다. totalCount와 합계는 페이지를 자르기 전에 계산합니다. dueCounts는 탭 필터를 적용하기 전 건수라 다른 탭으로 이동해도 같은 값을 사용합니다. 월 수납액은 실제 입금일, 월 완료 건수는 입금 완료일로 집계합니다. 두 월별 값에는 미수 목록의 탭과 페이지 조건을 적용하지 않습니다. 조회 기간에 사용할 기준일은 검토 중입니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -8503,7 +8503,7 @@
                         "allCount": 5,
                         "overdueCount": 1,
                         "todayCount": 1,
-                        "thisWeekCount": 2
+                        "thisWeekCount": 3
                       },
                       "monthlyCompletedDealCount": 9
                     }
@@ -8553,7 +8553,7 @@
                         "allCount": 5,
                         "overdueCount": 1,
                         "todayCount": 1,
-                        "thisWeekCount": 2
+                        "thisWeekCount": 3
                       },
                       "monthlyCompletedDealCount": 9
                     }
@@ -8588,7 +8588,92 @@
                         "allCount": 5,
                         "overdueCount": 1,
                         "todayCount": 1,
-                        "thisWeekCount": 2
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "thisWeek": {
+                    "summary": "이번 주 탭 첫 페이지 · 오늘 포함",
+                    "description": "dueFilter=THIS_WEEK&page=0&size=2. 2026-12-28 기준입니다.",
+                    "value": {
+                      "page": 0,
+                      "size": 2,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "316",
+                          "name": "사무실 냉난방기 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "321",
+                          "name": "욕실 수전 교체",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-29",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        }
+                      ],
+                      "totalRemainingAmount": 330000,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "weekPageTwo": {
+                    "summary": "이번 주 탭 둘째 페이지 · 잔여 한 건",
+                    "description": "dueFilter=THIS_WEEK&page=1&size=2. 2026-12-28 기준입니다.",
+                    "value": {
+                      "page": 1,
+                      "size": 2,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "320",
+                          "name": "사무실 정기 청소",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        }
+                      ],
+                      "totalRemainingAmount": 330000,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
                       },
                       "monthlyCompletedDealCount": 9
                     }
@@ -9961,7 +10046,7 @@
           "THIS_WEEK"
         ],
         "default": "ALL",
-        "description": "정산 목록 탭입니다. 날짜는 한국 날짜 기준입니다. OVERDUE는 오늘 이전, TODAY는 오늘, THIS_WEEK는 내일부터 이번 주 일요일까지입니다. 예정일 미정은 ALL에만 포함합니다."
+        "description": "정산 목록 탭입니다. 한국 날짜 기준으로 OVERDUE는 오늘 이전, TODAY는 오늘, THIS_WEEK는 오늘부터 이번 주 일요일까지입니다. 오늘 예정 건은 TODAY와 THIS_WEEK 모두에 포함합니다. 예정일 미정은 ALL에만 포함합니다."
       },
       "SettlementDueCounts": {
         "type": "object",
@@ -9989,7 +10074,7 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0,
-            "description": "입금 예정일이 내일부터 이번 주 일요일까지인 미수 거래 수입니다."
+            "description": "한국 날짜 기준 오늘부터 이번 주 일요일까지 입금 예정인 미수 거래 수입니다. todayCount에 포함된 거래도 셉니다."
           }
         },
         "required": [
@@ -11955,7 +12040,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "estimateCount": {
+          "confirmedCount": {
             "type": "integer",
             "format": "int32",
             "minimum": 0,
@@ -12003,7 +12088,7 @@
           }
         },
         "required": [
-          "estimateCount",
+          "confirmedCount",
           "inProgressCount",
           "workCompletedCount",
           "awaitingPaymentCount",

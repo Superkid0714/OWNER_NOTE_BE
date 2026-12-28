@@ -158,11 +158,13 @@ class ApiContractTests {
     }
 
     @Test
-    @DisplayName("홈에서 오늘 작업 건수와 청구 전 건수를 표시한다")
+    @DisplayName("홈은 견적 확정, 오늘 작업, 청구 전 건수를 각각 반환한다")
     void showHomeDealCounts() throws IOException {
         JsonNode json = example(DEALS_PATH + "/summary", "get", "responses/200", "example");
         DealSummaryResponse summary = mapper.treeToValue(json, DealSummaryResponse.class);
 
+        assertThat(summary.confirmedCount()).isEqualTo(2);
+        assertThat(serialize(summary)).isEqualTo(json);
         assertThat(summary.todayWorkCount()).isEqualTo(1);
         assertThat(summary.beforeInvoiceCount()).isEqualTo(1);
         assertThat(summary.workCompletedCount()).isEqualTo(summary.awaitingPaymentCount() + summary.beforeInvoiceCount());
@@ -191,6 +193,27 @@ class ApiContractTests {
         assertThat(empty.items()).isEmpty();
         assertThat(empty.monthlyReceivedAmount()).isEqualTo(all.monthlyReceivedAmount());
         assertThat(empty.monthlyCompletedDealCount()).isEqualTo(all.monthlyCompletedDealCount());
+    }
+
+    @Test
+    @DisplayName("정산 이번 주 탭에는 오늘을 포함하고 다음 페이지에도 전체 집계를 반환한다")
+    void includeTodayInThisWeekSettlements() throws IOException {
+        String path = "/api/v1/settlements";
+        SettlementListResponse today = mapper.treeToValue(
+                example(path, "get", "responses/200", "today"), SettlementListResponse.class);
+        SettlementListResponse week = mapper.treeToValue(
+                example(path, "get", "responses/200", "thisWeek"), SettlementListResponse.class);
+        SettlementListResponse next = mapper.treeToValue(
+                example(path, "get", "responses/200", "weekPageTwo"), SettlementListResponse.class);
+
+        assertThat(week.items()).contains(today.items().getFirst());
+        assertThat(week.totalCount()).isEqualTo(3);
+        assertThat(week.totalRemainingAmount()).isEqualTo(330_000L);
+        assertThat(week.dueCounts()).isEqualTo(today.dueCounts()).isEqualTo(next.dueCounts());
+        assertThat(week.dueCounts().thisWeekCount()).isEqualTo(week.totalCount());
+        assertThat(next.totalCount()).isEqualTo(week.totalCount());
+        assertThat(next.totalRemainingAmount()).isEqualTo(week.totalRemainingAmount());
+        assertThat(next.items()).extracting(deal -> deal.paymentDueDate()).containsExactly(LocalDate.of(2026, 12, 31));
     }
 
     @Test
