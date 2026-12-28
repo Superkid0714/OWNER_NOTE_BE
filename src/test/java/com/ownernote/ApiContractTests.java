@@ -5,6 +5,7 @@ import com.ownernote.deal.controller.dto.CompleteWorkResponse;
 import com.ownernote.deal.controller.dto.DealDetailResponse;
 import com.ownernote.deal.controller.dto.DealListResponse;
 import com.ownernote.deal.controller.dto.DealStage;
+import com.ownernote.deal.controller.dto.DealSummaryResponse;
 import com.ownernote.deal.controller.dto.WorkCompletionInvoiceChoice;
 import com.ownernote.estimate.controller.dto.CreateDealRequest;
 import com.ownernote.estimate.controller.dto.EstimateParseResult;
@@ -14,6 +15,7 @@ import com.ownernote.invoice.controller.dto.InvoiceContextResponse;
 import com.ownernote.invoice.controller.dto.InvoicePreviewResponse;
 import com.ownernote.invoice.controller.dto.SendInvoiceResponse;
 import com.ownernote.payment.controller.dto.ChangePaymentDueDateRequest;
+import com.ownernote.payment.controller.dto.SettlementListResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -113,7 +115,11 @@ class ApiContractTests {
     void showStageDateWithoutClientSort() throws IOException {
         JsonNode operation = specification().path("paths").path(DEALS_PATH).path("get");
         assertThat(operation.path("parameters")).extracting(param -> param.path("name").asString())
-                .containsExactly("stage", "page", "size");
+                .containsExactly("view", "stage", "page", "size");
+
+        JsonNode all = example(DEALS_PATH, "get", "responses/200", "all");
+        DealListResponse allDeals = mapper.treeToValue(all, DealListResponse.class);
+        assertThat(allDeals.items().getFirst().viewCount()).isEqualTo(2);
 
         JsonNode scheduled = example(DEALS_PATH, "get", "responses/200", "example");
         DealListResponse list = mapper.treeToValue(scheduled, DealListResponse.class);
@@ -124,6 +130,67 @@ class ApiContractTests {
         JsonNode unset = example(DEALS_PATH, "get", "responses/200", "unsetWorkDate");
         DealListResponse unsetList = mapper.treeToValue(unset, DealListResponse.class);
         assertThat(serialize(unsetList).at("/items/0").has("stageDate")).isFalse();
+    }
+
+    @Test
+    @DisplayName("같은 확정 거래도 전체 목록과 견적 확정 화면에서 서로 다른 순서로 표시한다")
+    void distinguishAllAndConfirmedListOrder() throws IOException {
+        JsonNode all = example(DEALS_PATH, "get", "responses/200", "allConfirmed");
+        JsonNode confirmed = example(DEALS_PATH, "get", "responses/200", "confirmed");
+        DealListResponse byActivity = mapper.treeToValue(all, DealListResponse.class);
+        DealListResponse bySchedule = mapper.treeToValue(confirmed, DealListResponse.class);
+
+        assertThat(byActivity.items()).extracting(deal -> deal.dealId()).containsExactly("310", "311", "313");
+        assertThat(bySchedule.items()).extracting(deal -> deal.dealId()).containsExactly("313", "311", "310");
+        assertThat(bySchedule.items().getLast().workScheduledAt()).isNull();
+    }
+
+    @Test
+    @DisplayName("작업 완료 목록에서 청구 전은 입금 예정일을 정해도 입금 대기 뒤에 표시한다")
+    void placeUnbilledDealsAfterPaymentPendingDeals() throws IOException {
+        JsonNode json = example(DEALS_PATH, "get", "responses/200", "workCompleted");
+        DealListResponse list = mapper.treeToValue(json, DealListResponse.class);
+
+        assertThat(list.items()).extracting(deal -> deal.dealId()).containsExactly("316", "315", "314", "319");
+        assertThat(list.items().get(2).paymentDueDate()).isNull();
+        assertThat(list.items().getLast().stage()).isEqualTo(DealStage.WORK_COMPLETED);
+        assertThat(list.items().getLast().paymentDueDate()).isEqualTo(list.items().getFirst().paymentDueDate());
+    }
+
+    @Test
+    @DisplayName("홈에서 오늘 작업 건수와 청구 전 건수를 표시한다")
+    void showHomeDealCounts() throws IOException {
+        JsonNode json = example(DEALS_PATH + "/summary", "get", "responses/200", "example");
+        DealSummaryResponse summary = mapper.treeToValue(json, DealSummaryResponse.class);
+
+        assertThat(summary.todayWorkCount()).isEqualTo(1);
+        assertThat(summary.beforeInvoiceCount()).isEqualTo(1);
+        assertThat(summary.workCompletedCount()).isEqualTo(summary.awaitingPaymentCount() + summary.beforeInvoiceCount());
+    }
+
+    @Test
+    @DisplayName("정산 탭이나 페이지를 바꿔도 탭별 전체 건수와 월 통계를 유지한다")
+    void preserveSettlementCountsAcrossTabsAndPages() throws IOException {
+        String path = "/api/v1/settlements";
+        SettlementListResponse all = mapper.treeToValue(
+                example(path, "get", "responses/200", "example"), SettlementListResponse.class);
+        SettlementListResponse secondPage = mapper.treeToValue(
+                example(path, "get", "responses/200", "secondPage"), SettlementListResponse.class);
+        SettlementListResponse today = mapper.treeToValue(
+                example(path, "get", "responses/200", "today"), SettlementListResponse.class);
+        SettlementListResponse empty = mapper.treeToValue(
+                example(path, "get", "responses/200", "empty"), SettlementListResponse.class);
+
+        assertThat(all.totalCount()).isEqualTo(5);
+        assertThat(all.items()).hasSize(2);
+        assertThat(secondPage.totalCount()).isEqualTo(all.totalCount());
+        assertThat(secondPage.totalRemainingAmount()).isEqualTo(all.totalRemainingAmount());
+        assertThat(today.totalCount()).isEqualTo(1);
+        assertThat(today.dueCounts()).isEqualTo(all.dueCounts()).isEqualTo(secondPage.dueCounts());
+        assertThat(today.dueCounts().todayCount()).isEqualTo(today.totalCount());
+        assertThat(empty.items()).isEmpty();
+        assertThat(empty.monthlyReceivedAmount()).isEqualTo(all.monthlyReceivedAmount());
+        assertThat(empty.monthlyCompletedDealCount()).isEqualTo(all.monthlyCompletedDealCount());
     }
 
     @Test

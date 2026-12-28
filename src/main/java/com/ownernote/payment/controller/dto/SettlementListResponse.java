@@ -10,6 +10,8 @@ public record SettlementListResponse(
         Integer size,
         Integer totalCount,
         Long totalRemainingAmount,
-        Long monthlyReceivedAmount
+        Long monthlyReceivedAmount,
+        SettlementDueCounts dueCounts,
+        Integer monthlyCompletedDealCount
 ) {
 }

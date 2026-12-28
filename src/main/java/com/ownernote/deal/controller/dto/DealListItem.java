@@ -23,6 +23,7 @@ public record DealListItem(
         String customerName,
         Long totalAmount,
         OffsetDateTime updatedAt,
-        InvoiceAction invoiceAction
+        InvoiceAction invoiceAction,
+        Integer viewCount
 ) {
 }
