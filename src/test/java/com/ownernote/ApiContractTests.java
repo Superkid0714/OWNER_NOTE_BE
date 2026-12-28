@@ -2,12 +2,17 @@ package com.ownernote;
 
 import com.ownernote.deal.controller.dto.CompleteWorkRequest;
 import com.ownernote.deal.controller.dto.CompleteWorkResponse;
+import com.ownernote.deal.controller.dto.DealDetailResponse;
+import com.ownernote.deal.controller.dto.DealListResponse;
 import com.ownernote.deal.controller.dto.DealStage;
 import com.ownernote.deal.controller.dto.WorkCompletionInvoiceChoice;
 import com.ownernote.estimate.controller.dto.CreateDealRequest;
 import com.ownernote.estimate.controller.dto.EstimateParseResult;
 import com.ownernote.estimate.controller.dto.SharedDocumentResponse;
 import com.ownernote.invoice.controller.dto.InvoiceAction;
+import com.ownernote.invoice.controller.dto.InvoiceContextResponse;
+import com.ownernote.invoice.controller.dto.InvoicePreviewResponse;
+import com.ownernote.invoice.controller.dto.SendInvoiceResponse;
 import com.ownernote.payment.controller.dto.ChangePaymentDueDateRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,12 +21,15 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ApiContractTests {
-    private static final String COMPLETE_WORK_PATH = "/api/v1/deals/{dealId}/work/complete";
+    private static final String DEALS_PATH = "/api/v1/deals";
+    private static final String DEAL_DETAIL_PATH = DEALS_PATH + "/{dealId}";
+    private static final String COMPLETE_WORK_PATH = DEAL_DETAIL_PATH + "/work/complete";
 
     private final JsonMapper mapper = JsonMapper.builder().build();
 
@@ -100,6 +108,62 @@ class ApiContractTests {
         assertThat(response.fullyPaidAt()).isNotNull();
     }
 
+    @Test
+    @DisplayName("거래 목록은 정렬 값을 받지 않고 단계의 날짜를 마지막 수정 시각과 구분한다")
+    void showStageDateWithoutClientSort() throws IOException {
+        JsonNode operation = specification().path("paths").path(DEALS_PATH).path("get");
+        assertThat(operation.path("parameters")).extracting(param -> param.path("name").asString())
+                .containsExactly("stage", "page", "size");
+
+        JsonNode scheduled = example(DEALS_PATH, "get", "responses/200", "example");
+        DealListResponse list = mapper.treeToValue(scheduled, DealListResponse.class);
+        var deal = list.items().getFirst();
+        assertThat(deal.stageDate()).isEqualTo(LocalDate.of(2026, 12, 28));
+        assertThat(deal.updatedAt().toLocalDate()).isEqualTo(LocalDate.of(2026, 12, 27));
+
+        JsonNode unset = example(DEALS_PATH, "get", "responses/200", "unsetWorkDate");
+        DealListResponse unsetList = mapper.treeToValue(unset, DealListResponse.class);
+        assertThat(serialize(unsetList).at("/items/0").has("stageDate")).isFalse();
+    }
+
+    @Test
+    @DisplayName("거래 상세에서 첫 견적 발송 시각과 발행한 청구서의 조정 항목을 반환한다")
+    void showEstimateSendTimeAndInvoice() throws IOException {
+        JsonNode sent = example(DEAL_DETAIL_PATH, "get", "responses/200", "invoiceSent");
+        DealDetailResponse detail = mapper.treeToValue(sent, DealDetailResponse.class);
+
+        assertThat(detail.sendRequestedAt().toInstant())
+                .isEqualTo(OffsetDateTime.parse("2026-12-27T18:00:00+09:00").toInstant());
+        assertThat(detail.invoice().invoiceId()).isEqualTo(detail.invoiceId());
+        assertThat(detail.invoice().adjustments()).hasSize(1);
+        assertThat(detail.invoice().adjustments().getFirst().amount()).isEqualTo(10_000L);
+
+        JsonNode before = example(DEAL_DETAIL_PATH, "get", "responses/200", "example");
+        DealDetailResponse beforeIssue = mapper.treeToValue(before, DealDetailResponse.class);
+        assertThat(serialize(beforeIssue).has("invoice")).isFalse();
+    }
+
+    @Test
+    @DisplayName("전액 선불 거래의 추가 청구는 기존 입금을 유지하고 받은 돈을 뺀 잔액만 청구한다")
+    void chargeOnlyAdditionalAmountForPrepaidDeal() throws IOException {
+        JsonNode context = example(DEAL_DETAIL_PATH + "/invoice-context", "get", "responses/200", "prepaid");
+        InvoiceContextResponse prepaid = mapper.treeToValue(context, InvoiceContextResponse.class);
+        assertThat(prepaid.receivedAmount()).isEqualTo(160_000L);
+        assertThat(prepaid.remainingAmount()).isZero();
+
+        JsonNode preview = example(DEAL_DETAIL_PATH + "/invoice/preview", "post", "responses/200", "additionalCharge");
+        InvoicePreviewResponse estimate = mapper.treeToValue(preview, InvoicePreviewResponse.class);
+        assertThat(estimate.invoiceAmount()).isEqualTo(10_000L);
+
+        JsonNode sent = example(DEAL_DETAIL_PATH + "/invoice", "post", "responses/200", "additionalCharge");
+        SendInvoiceResponse issued = mapper.treeToValue(sent, SendInvoiceResponse.class);
+        assertThat(issued.stage()).isEqualTo(DealStage.AWAITING_PAYMENT);
+        assertThat(issued.invoiceAction()).isEqualTo(InvoiceAction.SENT);
+        assertThat(issued.invoice().receivedAmountAtIssue()).isEqualTo(prepaid.receivedAmount());
+        assertThat(issued.invoice().remainingAmount()).isEqualTo(estimate.invoiceAmount());
+        assertThat(issued.invoice().payments().getFirst().amount()).isEqualTo(160_000L);
+    }
+
     private CompleteWorkResponse completeWorkExample(String name, WorkCompletionInvoiceChoice choice) throws IOException {
         JsonNode request = example(COMPLETE_WORK_PATH, "post", "requestBody", name);
         assertThat(serialize(new CompleteWorkRequest(choice))).isEqualTo(request);
@@ -115,9 +179,13 @@ class ApiContractTests {
     }
 
     private JsonNode example(String path, String method, String body, String name) throws IOException {
+        return specification().path("paths").path(path).path(method)
+                .at("/" + body + "/content/application~1json/examples/" + name + "/value");
+    }
+
+    private JsonNode specification() throws IOException {
         try (InputStream stream = getClass().getResourceAsStream("/static/openapi/ownernote-v1.json")) {
-            return mapper.readTree(stream).path("paths").path(path).path(method)
-                    .at("/" + body + "/content/application~1json/examples/" + name + "/value");
+            return mapper.readTree(stream);
         }
     }
 }
