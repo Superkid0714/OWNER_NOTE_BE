@@ -26,3 +26,4 @@ JDK 21을 설치한 후 저장소 루트에서 프로젝트에 포함된 Gradle 
 | 기능 구현 및 테스트 작성·수정 | [테스트 컨벤션](.agents/conventions/testing-convention.md) |
 | 엔티티, Repository 및 쿼리 작성·수정 | [JPA 컨벤션](.agents/conventions/jpa-convention.md) |
 | 요청 처리 및 로깅 구현·수정 | [로깅 컨벤션](.agents/conventions/logging-convention.md) |
+| 업무 용어가 들어간 이름 작성·수정 | [용어사전](docs/glossary.md) |
