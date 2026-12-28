@@ -3,13 +3,14 @@ package com.ownernote.payment.controller.dto;
 import java.time.LocalDate;
 
 /**
- * 생략 가능한 필드: fromDate, toDate, month, page, size
+ * dueFilter를 생략하면 전체 탭을 조회합니다.
  */
 public record SettlementQuery(
         LocalDate fromDate,
         LocalDate toDate,
         String month,
         Integer page,
-        Integer size
+        Integer size,
+        SettlementDueFilter dueFilter
 ) {
 }

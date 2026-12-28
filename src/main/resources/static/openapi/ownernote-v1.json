@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "OwnerNote API",
-    "version": "0.3.0",
+    "version": "0.6.0",
     "description": "OwnerNote 앱 연동용 명세 초안입니다. 우선순위와 검토 중인 항목은 각 API 설명에 표시했습니다. 금액은 원 단위, 날짜 기준은 한국 시간입니다. 예시의 ID와 링크는 테스트용입니다."
   },
   "servers": [
@@ -2650,7 +2650,7 @@
         ],
         "operationId": "listDeals",
         "summary": "전체·단계별 거래 목록",
-        "description": "P0 · 로그인\n\n전체 거래는 최근 변경순으로 봅니다. 단계별로 작업일이나 입금 예정일을 기준으로 정렬합니다. 고객 이름이 없으면 견적 제목만 보여 줍니다.",
+        "description": "P0 · 로그인\n\nview가 어느 화면인지 지정하면 서버가 해당 화면의 필터와 정렬을 적용합니다. 정렬과 필터를 먼저 적용한 뒤 페이지를 자릅니다. 날짜는 한국 시간 기준입니다.\n\n- `ALL` (22번 전체 목록, 기본값): 최근 활동순(updatedAt 내림차순). stage로 상태를 골라도 순서는 같습니다.\n- `CONFIRMED` (13번 견적 확정 목록): 견적 확정 거래를 작업 예정일 오름차순으로 조회합니다. 일정 미정은 맨 아래에 둡니다.\n- `IN_PROGRESS` (14번 작업 중 목록): 작업 중 거래를 작업 예정일 오름차순으로 조회합니다. 일정 미정은 맨 아래에 둡니다.\n- `WORK_COMPLETED` (17번 작업 완료 목록): 작업을 마치고 받을 돈이 남은 거래 중 작업 완료와 청구·입금 대기 상태를 함께 조회합니다. 입금 대기는 예정일이 빠른 순으로 배치하고, 예정일 미정과 청구 전을 차례로 뒤에 둡니다. 청구 전은 예정일이 있어도 마지막 묶음에 둡니다.\n- `TODAY` (1번 홈의 오늘 처리할 거래): 작업 중이면서 작업 예정일이 오늘인 거래와 청구·입금 대기 중 미수금이 있고 입금 예정일이 오늘인 거래를 조회합니다. 카드의 해당 날짜 기준으로 정렬합니다.\n\n같은 정렬 값은 거래 ID 내림차순으로 정합니다. 전체 목록에서만 stage를 사용할 수 있습니다. totalCount는 현재 화면의 조회 조건에 맞는 전체 거래 수입니다. TODAY에서는 이 값으로 오늘 처리할 거래 건수를 표시합니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -2674,7 +2674,7 @@
                 },
                 "examples": {
                   "example": {
-                    "summary": "성공 예시",
+                    "summary": "작업 예정일이 있는 목록 카드",
                     "value": {
                       "page": 0,
                       "size": 20,
@@ -2690,7 +2690,332 @@
                           "remainingAmount": 110000,
                           "customerName": "김고객",
                           "totalAmount": 160000,
-                          "updatedAt": "2026-12-27T18:10:00+09:00"
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
+                        }
+                      ]
+                    },
+                    "description": "view=IN_PROGRESS"
+                  },
+                  "unsetWorkDate": {
+                    "summary": "작업일 미정",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 1,
+                      "items": [
+                        {
+                          "dealId": "301",
+                          "name": "에어컨 청소",
+                          "stage": "IN_PROGRESS",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "viewCount": 1
+                        }
+                      ]
+                    },
+                    "description": "view=IN_PROGRESS"
+                  },
+                  "all": {
+                    "summary": "전체 목록 · 최근 활동순",
+                    "description": "view=ALL",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 2,
+                      "items": [
+                        {
+                          "dealId": "318",
+                          "name": "욕실 실리콘 재시공",
+                          "stage": "VIEWED",
+                          "receivedAmount": 0,
+                          "remainingAmount": 160000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-28T09:20:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 2
+                        },
+                        {
+                          "dealId": "312",
+                          "name": "입주 청소",
+                          "stage": "SENT",
+                          "receivedAmount": 0,
+                          "remainingAmount": 160000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-28T09:00:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 0
+                        }
+                      ]
+                    }
+                  },
+                  "allConfirmed": {
+                    "summary": "전체 목록에서 견적 확정만 보기 · 최근 활동순",
+                    "description": "view=ALL&stage=CONFIRMED",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "310",
+                          "name": "에어컨 세척",
+                          "stage": "CONFIRMED",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-28T09:40:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
+                        },
+                        {
+                          "dealId": "311",
+                          "name": "보일러 점검",
+                          "stage": "CONFIRMED",
+                          "workScheduledAt": "2026-12-30T10:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-28T09:30:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
+                        },
+                        {
+                          "dealId": "313",
+                          "name": "에어컨 1대 청소",
+                          "stage": "CONFIRMED",
+                          "workScheduledAt": "2026-12-29T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T17:00:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1
+                        }
+                      ]
+                    }
+                  },
+                  "confirmed": {
+                    "summary": "견적 확정 목록 · 작업일순, 일정 미정은 마지막",
+                    "description": "view=CONFIRMED",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "313",
+                          "name": "에어컨 1대 청소",
+                          "stage": "CONFIRMED",
+                          "workScheduledAt": "2026-12-29T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T17:00:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1
+                        },
+                        {
+                          "dealId": "311",
+                          "name": "보일러 점검",
+                          "stage": "CONFIRMED",
+                          "workScheduledAt": "2026-12-30T10:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-28T09:30:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
+                        },
+                        {
+                          "dealId": "310",
+                          "name": "에어컨 세척",
+                          "stage": "CONFIRMED",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-28T09:40:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
+                        }
+                      ]
+                    }
+                  },
+                  "inProgress": {
+                    "summary": "작업 중 목록 · 작업일순, 일정 미정은 마지막",
+                    "description": "view=IN_PROGRESS",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "301",
+                          "name": "에어컨 청소",
+                          "stage": "IN_PROGRESS",
+                          "workScheduledAt": "2026-12-28T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
+                        },
+                        {
+                          "dealId": "302",
+                          "name": "조명 설치",
+                          "stage": "IN_PROGRESS",
+                          "workScheduledAt": "2026-12-29T13:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-29",
+                          "viewCount": 1
+                        },
+                        {
+                          "dealId": "308",
+                          "name": "주방 수리",
+                          "stage": "IN_PROGRESS",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "viewCount": 1
+                        }
+                      ]
+                    }
+                  },
+                  "workCompleted": {
+                    "summary": "작업 완료 목록 · 입금 오늘, D-3, 예정일 미정, 청구 전",
+                    "description": "view=WORK_COMPLETED. 2026-12-28 기준입니다. 청구 전 거래에 오늘이 입금 예정일로 잡혀 있어도 마지막에 표시합니다.",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 4,
+                      "items": [
+                        {
+                          "dealId": "316",
+                          "name": "사무실 냉난방기 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "315",
+                          "name": "보일러 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "314",
+                          "name": "욕실 수전 교체",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "319",
+                          "name": "싱크대 배수구 수리",
+                          "stage": "WORK_COMPLETED",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T19:00:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1
+                        }
+                      ]
+                    }
+                  },
+                  "today": {
+                    "summary": "홈 · 오늘 작업과 입금 예정 거래",
+                    "description": "view=TODAY. 2026-12-28 기준입니다.",
+                    "value": {
+                      "page": 0,
+                      "size": 20,
+                      "totalCount": 2,
+                      "items": [
+                        {
+                          "dealId": "316",
+                          "name": "사무실 냉난방기 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "301",
+                          "name": "에어컨 청소",
+                          "stage": "IN_PROGRESS",
+                          "workScheduledAt": "2026-12-28T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-28",
+                          "viewCount": 1
                         }
                       ]
                     }
@@ -2700,7 +3025,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED · 입력 내용을 확인해 주세요.",
+            "description": "VALIDATION_FAILED · 입력 내용을 확인해 주세요.\\n\\nINVALID_LIST_FILTER · 전체 목록 이외의 화면에 stage를 함께 보냈습니다.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -2724,6 +3049,23 @@
                         "requestId": "req_example_24_400",
                         "retryable": false,
                         "details": []
+                      }
+                    }
+                  },
+                  "invalidListFilter": {
+                    "summary": "화면과 상태 필터를 함께 보낸 경우",
+                    "value": {
+                      "error": {
+                        "code": "INVALID_LIST_FILTER",
+                        "message": "상태는 전체 목록에서만 선택할 수 있어요.",
+                        "requestId": "req_example_invalid_list_filter",
+                        "retryable": false,
+                        "details": [
+                          {
+                            "field": "stage",
+                            "code": "INVALID_VALUE"
+                          }
+                        ]
                       }
                     }
                   }
@@ -2766,24 +3108,23 @@
         },
         "parameters": [
           {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DealListView"
+            },
+            "example": "ALL",
+            "description": "목록 화면입니다. 생략하면 전체 목록을 조회합니다."
+          },
+          {
             "name": "stage",
             "in": "query",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/DealStage"
             },
-            "example": "IN_PROGRESS",
-            "description": "거래 단계"
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/DealSort"
-            },
-            "example": "WORK_DATE_ASC",
-            "description": "정렬 기준"
+            "description": "전체 목록(ALL)에서만 사용하는 거래 상태 필터입니다. 생략하면 모든 상태를 조회합니다."
           },
           {
             "name": "page",
@@ -4272,7 +4613,7 @@
         ],
         "operationId": "getDeal",
         "summary": "거래 상세",
-        "description": "P0 · 로그인\n\n거래의 진행 단계, 견적서, 열람·수락 기록, 작업 일정, 입금 내역과 잔액을 조회합니다.",
+        "description": "P0 · 로그인\n\n거래의 진행 단계, 견적서, 첫 견적 발송 요청 시각, 열람·수락 기록, 작업 일정, 입금 내역과 잔액을 조회합니다. 발송한 청구서가 있으면 invoice에 추가·차감 내역과 금액을 함께 반환합니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -4296,7 +4637,7 @@
                 },
                 "examples": {
                   "example": {
-                    "summary": "성공 예시",
+                    "summary": "청구서 발송 전",
                     "value": {
                       "dealId": "301",
                       "name": "에어컨 청소",
@@ -4362,7 +4703,114 @@
                           "paidDate": "2026-12-27",
                           "paymentMethod": "BANK_TRANSFER"
                         }
-                      ]
+                      ],
+                      "sendRequestedAt": "2026-12-27T18:00:00+09:00"
+                    }
+                  },
+                  "invoiceSent": {
+                    "summary": "청구서 발송 후 · 추가·차감 내역",
+                    "value": {
+                      "dealId": "301",
+                      "name": "에어컨 청소",
+                      "stage": "AWAITING_PAYMENT",
+                      "workScheduledAt": "2026-12-28T14:00:00+09:00",
+                      "paymentDueDate": "2026-12-31",
+                      "receivedAmount": 50000,
+                      "remainingAmount": 120000,
+                      "workConfirmedAt": "2026-12-27T18:10:00+09:00",
+                      "estimate": {
+                        "dealId": "301",
+                        "estimateId": "501",
+                        "status": "ACCEPTED",
+                        "acceptedBy": "CUSTOMER",
+                        "acceptedAt": "2026-12-27T18:05:00+09:00",
+                        "estimateNumber": "E-20261227-01",
+                        "title": "에어컨 청소",
+                        "workScheduledAt": "2026-12-28T14:00:00+09:00",
+                        "vatType": "NOT_APPLIED",
+                        "depositType": "CUSTOM",
+                        "paymentDueDate": "2026-12-31",
+                        "supplyAmount": 160000,
+                        "vatAmount": 0,
+                        "totalAmount": 160000,
+                        "depositAmount": 50000,
+                        "items": [
+                          {
+                            "name": "에어컨 청소",
+                            "quantity": 2,
+                            "unit": "대",
+                            "unitPrice": 80000,
+                            "displayOrder": 1,
+                            "lineAmount": 160000
+                          }
+                        ],
+                        "supplier": {
+                          "displayName": "맑은 청소",
+                          "phone": "010-0000-0000",
+                          "bank": "예시은행",
+                          "accountNumber": "000-000-0000",
+                          "accountHolder": "김사장",
+                          "registrationNumber": "000-00-00000",
+                          "representativeName": "김사장",
+                          "address": "서울시 예시로 10",
+                          "businessType": "서비스업",
+                          "businessItem": "청소"
+                        },
+                        "customer": {
+                          "name": "김고객",
+                          "customerType": "INDIVIDUAL",
+                          "phone": "010-0000-0001"
+                        },
+                        "firstViewedAt": "2026-12-27T18:03:00+09:00",
+                        "issuedDate": "2026-12-27",
+                        "validUntil": "2027-01-10",
+                        "isRevised": false
+                      },
+                      "shareUrl": "https://example.com/shared/demo-share-301",
+                      "payments": [
+                        {
+                          "paymentId": "701",
+                          "amount": 50000,
+                          "paidDate": "2026-12-27",
+                          "paymentMethod": "BANK_TRANSFER"
+                        }
+                      ],
+                      "sendRequestedAt": "2026-12-27T18:00:00+09:00",
+                      "workCompletedAt": "2026-12-28T16:00:00+09:00",
+                      "invoiceAction": "SENT",
+                      "invoiceId": "601",
+                      "invoice": {
+                        "invoiceId": "601",
+                        "invoiceNumber": "I-20261228-01",
+                        "supplyAmount": 170000,
+                        "vatAmount": 0,
+                        "totalAmount": 170000,
+                        "invoiceAmount": 120000,
+                        "adjustments": [
+                          {
+                            "adjustmentType": "ADDITION",
+                            "title": "필터 교체",
+                            "quantity": 1,
+                            "unitPrice": 10000,
+                            "supplyAmount": 10000,
+                            "vatAmount": 0,
+                            "amount": 10000
+                          }
+                        ],
+                        "receivedAmountAtIssue": 50000,
+                        "paymentDueDate": "2026-12-31",
+                        "sendRequestedAt": "2026-12-28T16:10:00+09:00",
+                        "issuedDate": "2026-12-28",
+                        "estimateNumber": "E-20261227-01",
+                        "receivedAmount": 50000,
+                        "remainingAmount": 120000,
+                        "payments": [
+                          {
+                            "paidDate": "2026-12-27",
+                            "amount": 50000
+                          }
+                        ]
+                      }
                     }
                   }
                 }
@@ -4489,7 +4937,7 @@
         ],
         "operationId": "getDealSummary",
         "summary": "홈 요약",
-        "description": "P0 후보 · 로그인\n\n거래가 있는지와 단계별 건수를 조회합니다. 입금 예정일이 지난 건수는 청구·입금 대기 중 예정일이 오늘보다 앞선 거래만 셉니다.",
+        "description": "P0 후보 · 로그인\n\n홈에 표시할 건수를 전체 거래에서 집계합니다. 견적은 확정 상태를 셉니다. 작업 완료 건수는 17번 목록에서 받을 돈이 남은 작업 완료·입금 대기 거래를 포함합니다. 오늘과 지남의 기준은 한국 날짜입니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -4515,23 +4963,27 @@
                   "example": {
                     "summary": "성공 예시",
                     "value": {
-                      "estimateCount": 2,
-                      "inProgressCount": 1,
-                      "workCompletedCount": 0,
-                      "awaitingPaymentCount": 3,
+                      "confirmedCount": 2,
+                      "inProgressCount": 3,
+                      "workCompletedCount": 6,
+                      "awaitingPaymentCount": 5,
                       "overdueCount": 1,
-                      "hasDeals": true
+                      "hasDeals": true,
+                      "todayWorkCount": 1,
+                      "beforeInvoiceCount": 1
                     }
                   },
                   "empty": {
                     "summary": "거래가 없는 홈",
                     "value": {
                       "hasDeals": false,
-                      "estimateCount": 0,
+                      "confirmedCount": 0,
                       "inProgressCount": 0,
                       "workCompletedCount": 0,
                       "awaitingPaymentCount": 0,
-                      "overdueCount": 0
+                      "overdueCount": 0,
+                      "todayWorkCount": 0,
+                      "beforeInvoiceCount": 0
                     }
                   }
                 }
@@ -5258,7 +5710,7 @@
         ],
         "operationId": "getInvoiceContext",
         "summary": "청구서 작성 데이터",
-        "description": "범위 확인 · 로그인\n\n확정 견적서와 받은 돈, 남은 돈, 입금 예정일을 조회합니다.",
+        "description": "범위 확인 · 로그인\n\n확정 견적서와 받은 돈, 남은 돈, 입금 예정일을 조회합니다. 전액을 받고 작업을 완료했으며 발행한 청구서가 없는 거래(PAID, NOT_REQUIRED)에서도 추가로 받을 금액을 청구할 수 있습니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -5334,6 +5786,62 @@
                       },
                       "receivedAmount": 50000,
                       "remainingAmount": 110000,
+                      "paymentDueDate": "2026-12-31"
+                    }
+                  },
+                  "prepaid": {
+                    "summary": "전액 선불로 끝난 거래의 청구서 작성 정보",
+                    "value": {
+                      "estimate": {
+                        "dealId": "301",
+                        "estimateId": "501",
+                        "status": "ACCEPTED",
+                        "acceptedBy": "CUSTOMER",
+                        "acceptedAt": "2026-12-27T18:05:00+09:00",
+                        "estimateNumber": "E-20261227-01",
+                        "title": "에어컨 청소",
+                        "workScheduledAt": "2026-12-28T14:00:00+09:00",
+                        "vatType": "NOT_APPLIED",
+                        "depositType": "CUSTOM",
+                        "paymentDueDate": "2026-12-31",
+                        "supplyAmount": 160000,
+                        "vatAmount": 0,
+                        "totalAmount": 160000,
+                        "depositAmount": 50000,
+                        "items": [
+                          {
+                            "name": "에어컨 청소",
+                            "quantity": 2,
+                            "unit": "대",
+                            "unitPrice": 80000,
+                            "displayOrder": 1,
+                            "lineAmount": 160000
+                          }
+                        ],
+                        "supplier": {
+                          "displayName": "맑은 청소",
+                          "phone": "010-0000-0000",
+                          "bank": "예시은행",
+                          "accountNumber": "000-000-0000",
+                          "accountHolder": "김사장",
+                          "registrationNumber": "000-00-00000",
+                          "representativeName": "김사장",
+                          "address": "서울시 예시로 10",
+                          "businessType": "서비스업",
+                          "businessItem": "청소"
+                        },
+                        "customer": {
+                          "name": "김고객",
+                          "customerType": "INDIVIDUAL",
+                          "phone": "010-0000-0001"
+                        },
+                        "firstViewedAt": "2026-12-27T18:03:00+09:00",
+                        "issuedDate": "2026-12-27",
+                        "validUntil": "2027-01-10",
+                        "isRevised": false
+                      },
+                      "receivedAmount": 160000,
+                      "remainingAmount": 0,
                       "paymentDueDate": "2026-12-31"
                     }
                   }
@@ -5461,7 +5969,7 @@
         ],
         "operationId": "previewInvoice",
         "summary": "청구서 미리보기",
-        "description": "범위 확인 · 로그인\n\n견적 합계에 추가 금액을 더하고 차감액과 이미 받은 돈을 빼서 청구금액을 계산합니다. 추가 금액의 부가세는 견적서와 같은 방식으로 계산합니다. 조정 방향은 adjustmentType으로 정하고 수량과 단가는 양수로 입력합니다.",
+        "description": "범위 확인 · 로그인\n\n견적 합계에 추가 금액을 더하고 차감액과 이미 받은 돈을 빼서 청구금액을 계산합니다. 추가 금액의 부가세는 견적서와 같은 방식으로 계산합니다. 조정 방향은 adjustmentType으로 정하고 수량과 단가는 양수로 입력합니다.\n\n전액을 받고 작업을 완료했으며 발행한 청구서가 없는 거래(PAID, NOT_REQUIRED)에서도 추가로 받을 금액을 청구할 수 있습니다. 추가 청구금액은 견적 합계에 조정 금액을 반영한 뒤 이미 받은 전액을 뺀 값입니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -5492,6 +6000,27 @@
                       "totalAmount": 170000,
                       "receivedAmount": 50000,
                       "invoiceAmount": 120000,
+                      "adjustments": [
+                        {
+                          "adjustmentType": "ADDITION",
+                          "title": "필터 교체",
+                          "quantity": 1,
+                          "unitPrice": 10000,
+                          "supplyAmount": 10000,
+                          "vatAmount": 0,
+                          "amount": 10000
+                        }
+                      ]
+                    }
+                  },
+                  "additionalCharge": {
+                    "summary": "전액 16만 원 입금 후 1만 원 추가 청구",
+                    "value": {
+                      "supplyAmount": 170000,
+                      "vatAmount": 0,
+                      "totalAmount": 170000,
+                      "receivedAmount": 160000,
+                      "invoiceAmount": 10000,
                       "adjustments": [
                         {
                           "adjustmentType": "ADDITION",
@@ -5611,7 +6140,7 @@
             }
           },
           "409": {
-            "description": "INVOICE_CONFLICT · 견적서나 입금 내역이 달라졌어요. 다시 확인해 주세요.",
+            "description": "INVOICE_CONFLICT · 견적서나 입금 내역이 달라졌어요. 다시 확인해 주세요.\n\nINVOICE_ALREADY_ISSUED · 이미 발행한 청구서가 있습니다.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -5633,6 +6162,18 @@
                         "code": "INVOICE_CONFLICT",
                         "message": "견적서나 입금 내역이 달라졌어요. 다시 확인해 주세요.",
                         "requestId": "req_example_30_409",
+                        "retryable": false,
+                        "details": []
+                      }
+                    }
+                  },
+                  "alreadyIssued": {
+                    "summary": "이미 청구서를 발행한 거래",
+                    "value": {
+                      "error": {
+                        "code": "INVOICE_ALREADY_ISSUED",
+                        "message": "이미 발행한 청구서가 있어요.",
+                        "requestId": "req_example_invoice_already_issued",
                         "retryable": false,
                         "details": []
                       }
@@ -5711,6 +6252,21 @@
                     ],
                     "paymentDueDate": "2026-12-31"
                   }
+                },
+                "additionalCharge": {
+                  "summary": "전액 입금 후 추가 금액 미리보기",
+                  "value": {
+                    "estimateId": "501",
+                    "adjustments": [
+                      {
+                        "adjustmentType": "ADDITION",
+                        "title": "필터 교체",
+                        "quantity": 1,
+                        "unitPrice": 10000
+                      }
+                    ],
+                    "paymentDueDate": "2026-12-31"
+                  }
                 }
               }
             }
@@ -5725,7 +6281,7 @@
         ],
         "operationId": "sendInvoice",
         "summary": "청구서 발송 요청",
-        "description": "범위 확인 · 로그인\n\n작업 완료에서 PREPARE_INVOICE를 선택한 뒤 실제로 보낼 때 호출합니다. 청구서와 조정 항목을 저장하고 기존 거래 링크로 공유합니다. 보내기 버튼을 누르면 청구·입금 대기로 전환합니다. 청구금액이 0원이면 발송 없이 거래를 종료합니다.\n\nreceivedAmountAtIssue와 invoiceAmount는 발송 당시 금액입니다. 이후 입금 내역이 바뀌면 receivedAmount와 remainingAmount를 다시 계산합니다. 입금 예정일은 선택입니다. 발송 전 견적이나 입금 내역이 바뀌면 금액을 다시 확인합니다.",
+        "description": "범위 확인 · 로그인\n\n작업을 완료한 거래에서 청구서를 실제로 보낼 때 호출합니다. 일반 청구는 PREPARE_INVOICE로 작업 완료 후 진행합니다. 청구서와 조정 항목을 저장하고 기존 거래 링크로 공유합니다. 보내기 버튼을 누르면 청구·입금 대기로 전환합니다. 청구금액이 0원이면 발송 없이 거래를 종료합니다.\n\nreceivedAmountAtIssue와 invoiceAmount는 발송 당시 금액입니다. 이후 입금 내역이 바뀌면 receivedAmount와 remainingAmount를 다시 계산합니다. 입금 예정일은 선택입니다. 발송 전 견적이나 입금 내역이 바뀌면 금액을 다시 확인합니다.\n\n전액을 받고 작업을 완료했으며 발행한 청구서가 없는 거래(PAID, NOT_REQUIRED)에서도 추가로 받을 금액을 청구할 수 있습니다. 작업 완료 요청을 다시 보낼 필요는 없습니다. 추가로 받을 돈이 있으면 같은 거래와 공유 링크를 유지하고 청구·입금 대기로 전환합니다. 이전 입금 기록과 작업 완료 시각은 유지합니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -5795,6 +6351,47 @@
                       "dealId": "301",
                       "stage": "PAID",
                       "invoiceAction": "NOT_REQUIRED"
+                    }
+                  },
+                  "additionalCharge": {
+                    "summary": "추가 청구 후 입금 대기 · 남은 돈 1만 원",
+                    "value": {
+                      "dealId": "301",
+                      "stage": "AWAITING_PAYMENT",
+                      "invoiceAction": "SENT",
+                      "invoice": {
+                        "invoiceId": "601",
+                        "invoiceNumber": "I-20261228-01",
+                        "supplyAmount": 170000,
+                        "vatAmount": 0,
+                        "totalAmount": 170000,
+                        "invoiceAmount": 10000,
+                        "adjustments": [
+                          {
+                            "adjustmentType": "ADDITION",
+                            "title": "필터 교체",
+                            "quantity": 1,
+                            "unitPrice": 10000,
+                            "supplyAmount": 10000,
+                            "vatAmount": 0,
+                            "amount": 10000
+                          }
+                        ],
+                        "receivedAmountAtIssue": 160000,
+                        "paymentDueDate": "2026-12-31",
+                        "sendRequestedAt": "2026-12-28T16:10:00+09:00",
+                        "issuedDate": "2026-12-28",
+                        "estimateNumber": "E-20261227-01",
+                        "receivedAmount": 160000,
+                        "remainingAmount": 10000,
+                        "payments": [
+                          {
+                            "paidDate": "2026-12-27",
+                            "amount": 160000
+                          }
+                        ]
+                      },
+                      "shareUrl": "https://example.com/shared/demo-share-301"
                     }
                   }
                 }
@@ -5903,7 +6500,7 @@
             }
           },
           "409": {
-            "description": "INVOICE_CONFLICT · 견적서나 입금 내역이 달라졌어요. 다시 확인해 주세요.",
+            "description": "INVOICE_CONFLICT · 견적서나 입금 내역이 달라졌어요. 다시 확인해 주세요.\n\nINVOICE_ALREADY_ISSUED · 이미 발행한 청구서가 있습니다.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/RequestId"
@@ -5925,6 +6522,18 @@
                         "code": "INVOICE_CONFLICT",
                         "message": "견적서나 입금 내역이 달라졌어요. 다시 확인해 주세요.",
                         "requestId": "req_example_31_409",
+                        "retryable": false,
+                        "details": []
+                      }
+                    }
+                  },
+                  "alreadyIssued": {
+                    "summary": "이미 청구서를 발행한 거래",
+                    "value": {
+                      "error": {
+                        "code": "INVOICE_ALREADY_ISSUED",
+                        "message": "이미 발행한 청구서가 있어요.",
+                        "requestId": "req_example_invoice_already_issued",
                         "retryable": false,
                         "details": []
                       }
@@ -6003,6 +6612,21 @@
               "examples": {
                 "example": {
                   "summary": "요청 예시",
+                  "value": {
+                    "estimateId": "501",
+                    "adjustments": [
+                      {
+                        "adjustmentType": "ADDITION",
+                        "title": "필터 교체",
+                        "quantity": 1,
+                        "unitPrice": 10000
+                      }
+                    ],
+                    "paymentDueDate": "2026-12-31"
+                  }
+                },
+                "additionalCharge": {
+                  "summary": "전액 입금 후 추가 청구서 발송",
                   "value": {
                     "estimateId": "501",
                     "adjustments": [
@@ -7811,7 +8435,7 @@
         ],
         "operationId": "listSettlements",
         "summary": "정산 목록·합계",
-        "description": "P0 · 로그인\n\n작업을 마치고 받을 돈이 남은 거래만 조회합니다. 입금 예정일이 빠른 순서로 보여 주고, 예정일이 없으면 맨 아래에 둡니다. 합계는 검색 결과 전체를 기준으로 계산합니다. 이번 달 받은 돈은 실제 입금일 기준입니다. 조회 기간에 사용할 기준일은 검토 중입니다.",
+        "description": "P0 · 로그인\n\n작업을 마치고 받을 돈이 남은 거래를 입금 예정일이 빠른 순으로 조회합니다. 예정일이 없으면 맨 아래에 두고, 같은 날짜는 거래 ID 내림차순으로 정합니다. dueFilter를 생략하면 전체 탭입니다. 이번 주 탭은 한국 날짜 기준 오늘부터 이번 주 일요일까지이며, 오늘 예정 건은 오늘 탭과 이번 주 탭에 모두 포함됩니다.\n\nitems와 totalCount 및 totalRemainingAmount에는 선택한 탭을 반영합니다. totalCount와 합계는 페이지를 자르기 전에 계산합니다. dueCounts는 탭 필터를 적용하기 전 건수라 다른 탭으로 이동해도 같은 값을 사용합니다. 월 수납액은 실제 입금일, 월 완료 건수는 입금 완료일로 집계합니다. 두 월별 값에는 미수 목록의 탭과 페이지 조건을 적용하지 않습니다. 조회 기간에 사용할 기준일은 검토 중입니다.",
         "security": [
           {
             "OwnerNoteBearer": []
@@ -7835,28 +8459,242 @@
                 },
                 "examples": {
                   "example": {
-                    "summary": "성공 예시",
+                    "summary": "전체 탭 첫 페이지 · 전체 건수와 합계 포함",
+                    "description": "dueFilter=ALL&page=0&size=2. 2026-12-28 기준입니다.",
                     "value": {
                       "page": 0,
-                      "size": 20,
-                      "totalCount": 1,
+                      "size": 2,
+                      "totalCount": 5,
                       "items": [
                         {
-                          "dealId": "301",
-                          "name": "에어컨 청소",
+                          "dealId": "322",
+                          "name": "보일러 점검",
                           "stage": "AWAITING_PAYMENT",
-                          "workScheduledAt": "2026-12-28T14:00:00+09:00",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-26",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-25",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "316",
+                          "name": "사무실 냉난방기 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        }
+                      ],
+                      "totalRemainingAmount": 550000,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "secondPage": {
+                    "summary": "전체 탭 둘째 페이지 · 집계는 그대로",
+                    "description": "dueFilter=ALL&page=1&size=2",
+                    "value": {
+                      "page": 1,
+                      "size": 2,
+                      "totalCount": 5,
+                      "items": [
+                        {
+                          "dealId": "321",
+                          "name": "욕실 수전 교체",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-29",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "320",
+                          "name": "사무실 정기 청소",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
                           "paymentDueDate": "2026-12-31",
                           "receivedAmount": 50000,
                           "remainingAmount": 110000,
                           "customerName": "김고객",
                           "totalAmount": 160000,
-                          "updatedAt": "2026-12-28T16:00:00+09:00",
-                          "invoiceAction": "SKIPPED"
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        }
+                      ],
+                      "totalRemainingAmount": 550000,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "today": {
+                    "summary": "오늘 탭 · 탭 전체 건수 유지",
+                    "description": "dueFilter=TODAY&page=0&size=2",
+                    "value": {
+                      "page": 0,
+                      "size": 2,
+                      "totalCount": 1,
+                      "items": [
+                        {
+                          "dealId": "316",
+                          "name": "사무실 냉난방기 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
                         }
                       ],
                       "totalRemainingAmount": 110000,
-                      "monthlyReceivedAmount": 50000
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "thisWeek": {
+                    "summary": "이번 주 탭 첫 페이지 · 오늘 포함",
+                    "description": "dueFilter=THIS_WEEK&page=0&size=2. 2026-12-28 기준입니다.",
+                    "value": {
+                      "page": 0,
+                      "size": 2,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "316",
+                          "name": "사무실 냉난방기 점검",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-28",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        },
+                        {
+                          "dealId": "321",
+                          "name": "욕실 수전 교체",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-29",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        }
+                      ],
+                      "totalRemainingAmount": 330000,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "weekPageTwo": {
+                    "summary": "이번 주 탭 둘째 페이지 · 잔여 한 건",
+                    "description": "dueFilter=THIS_WEEK&page=1&size=2. 2026-12-28 기준입니다.",
+                    "value": {
+                      "page": 1,
+                      "size": 2,
+                      "totalCount": 3,
+                      "items": [
+                        {
+                          "dealId": "320",
+                          "name": "사무실 정기 청소",
+                          "stage": "AWAITING_PAYMENT",
+                          "workScheduledAt": "2026-12-27T14:00:00+09:00",
+                          "paymentDueDate": "2026-12-31",
+                          "receivedAmount": 50000,
+                          "remainingAmount": 110000,
+                          "customerName": "김고객",
+                          "totalAmount": 160000,
+                          "updatedAt": "2026-12-27T18:10:00+09:00",
+                          "stageDate": "2026-12-27",
+                          "viewCount": 1,
+                          "invoiceAction": "SENT"
+                        }
+                      ],
+                      "totalRemainingAmount": 330000,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 5,
+                        "overdueCount": 1,
+                        "todayCount": 1,
+                        "thisWeekCount": 3
+                      },
+                      "monthlyCompletedDealCount": 9
+                    }
+                  },
+                  "empty": {
+                    "summary": "받을 돈이 없어도 월 통계 표시",
+                    "description": "dueFilter=ALL",
+                    "value": {
+                      "page": 0,
+                      "size": 2,
+                      "totalCount": 0,
+                      "items": [],
+                      "totalRemainingAmount": 0,
+                      "monthlyReceivedAmount": 2340000,
+                      "dueCounts": {
+                        "allCount": 0,
+                        "overdueCount": 0,
+                        "todayCount": 0,
+                        "thisWeekCount": 0
+                      },
+                      "monthlyCompletedDealCount": 9
                     }
                   }
                 }
@@ -7929,6 +8767,16 @@
           }
         },
         "parameters": [
+          {
+            "name": "dueFilter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SettlementDueFilter"
+            },
+            "example": "ALL",
+            "description": "정산 탭입니다. 탭을 바꿔도 각 탭의 전체 건수를 함께 반환합니다."
+          },
           {
             "name": "fromDate",
             "in": "query",
@@ -9177,6 +10025,65 @@
       }
     },
     "schemas": {
+      "DealListView": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "CONFIRMED",
+          "IN_PROGRESS",
+          "WORK_COMPLETED",
+          "TODAY"
+        ],
+        "default": "ALL",
+        "description": "조회 화면입니다. 화면별 조회 범위와 정렬 기준은 서버에서 정합니다."
+      },
+      "SettlementDueFilter": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "OVERDUE",
+          "TODAY",
+          "THIS_WEEK"
+        ],
+        "default": "ALL",
+        "description": "정산 목록 탭입니다. 한국 날짜 기준으로 OVERDUE는 오늘 이전, TODAY는 오늘, THIS_WEEK는 오늘부터 이번 주 일요일까지입니다. 오늘 예정 건은 TODAY와 THIS_WEEK 모두에 포함합니다. 예정일 미정은 ALL에만 포함합니다."
+      },
+      "SettlementDueCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "allCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "정산 탭 조건 적용 전 전체 미수 거래 수입니다. 예정일 미정을 포함합니다."
+          },
+          "overdueCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "입금 예정일이 오늘보다 앞선 미수 거래 수입니다."
+          },
+          "todayCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "입금 예정일이 오늘인 미수 거래 수입니다."
+          },
+          "thisWeekCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "한국 날짜 기준 오늘부터 이번 주 일요일까지 입금 예정인 미수 거래 수입니다. todayCount에 포함된 거래도 셉니다."
+          }
+        },
+        "required": [
+          "allCount",
+          "overdueCount",
+          "todayCount",
+          "thisWeekCount"
+        ]
+      },
       "CompleteWorkRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -11133,43 +12040,62 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "estimateCount": {
+          "confirmedCount": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "description": "견적 확정(CONFIRMED) 상태의 거래 수입니다."
           },
           "inProgressCount": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "description": "작업 중(IN_PROGRESS)인 거래 수입니다."
           },
           "workCompletedCount": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "description": "17번 작업 완료 목록의 거래 수입니다. 받을 돈이 남은 WORK_COMPLETED와 AWAITING_PAYMENT를 포함합니다."
           },
           "awaitingPaymentCount": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "description": "청구 또는 건너뛰기 후 받을 돈이 남은 AWAITING_PAYMENT 거래 수입니다."
           },
           "overdueCount": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "description": "청구·입금 대기 중 한국 날짜로 입금 예정일이 오늘보다 앞선 거래 수입니다."
           },
           "hasDeals": {
             "type": "boolean",
             "description": "거래가 하나라도 있으면 true입니다. 입금 완료한 거래도 포함합니다."
+          },
+          "todayWorkCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "작업 중인 거래 중 한국 날짜 기준 작업 예정일이 오늘인 거래 수입니다."
+          },
+          "beforeInvoiceCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "작업이 끝났고 받을 돈이 남아 있으며 청구서를 발송하거나 건너뛰기 전인 거래 수입니다. 17번 목록의 청구 전 건수입니다."
           }
         },
         "required": [
-          "estimateCount",
+          "confirmedCount",
           "inProgressCount",
           "workCompletedCount",
           "awaitingPaymentCount",
           "overdueCount",
-          "hasDeals"
+          "hasDeals",
+          "todayWorkCount",
+          "beforeInvoiceCount"
         ]
       },
       "DealListItem": {
@@ -11235,6 +12161,17 @@
           },
           "invoiceAction": {
             "$ref": "#/components/schemas/InvoiceAction"
+          },
+          "stageDate": {
+            "type": "string",
+            "format": "date",
+            "description": "현재 단계의 카드에 표시할 날짜입니다. 한국 시간 기준입니다. SENT는 첫 발송 요청일, VIEWED는 첫 열람일, CONFIRMED는 수락·직접 확정일, IN_PROGRESS는 작업 예정일, WORK_COMPLETED는 작업 완료일, AWAITING_PAYMENT는 청구서 발송 요청일 또는 건너뛴 날, PAID는 전액 입금 완료일입니다. 해당 날짜를 정하지 않았거나 기록이 없으면 생략합니다."
+          },
+          "viewCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "현재 견적서에 기록된 열람 횟수입니다. 이력이 없으면 0입니다. 이 값으로 카드의 ‘열람 (N회)’를 표시합니다."
           }
         },
         "required": [
@@ -11244,7 +12181,8 @@
           "receivedAmount",
           "remainingAmount",
           "totalAmount",
-          "updatedAt"
+          "updatedAt",
+          "viewCount"
         ]
       },
       "DealListResponse": {
@@ -11283,14 +12221,6 @@
           "page",
           "size",
           "totalCount"
-        ]
-      },
-      "DealSort": {
-        "type": "string",
-        "enum": [
-          "UPDATED_DESC",
-          "WORK_DATE_ASC",
-          "PAYMENT_DUE_DATE_ASC"
         ]
       },
       "PaymentResponse": {
@@ -11405,7 +12335,16 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^\\S+$",
-            "description": "청구서 ID"
+            "description": "발행한 청구서의 ID입니다. invoice.invoiceId와 같은 값입니다."
+          },
+          "sendRequestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "첫 견적 발송 요청 시각입니다. 견적 수정이나 재발송 후에도 유지합니다."
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/InvoiceResponse",
+            "description": "발행한 청구서입니다. 추가·차감 항목과 발행 당시 금액, 현재까지 받은 돈 및 잔액을 포함합니다. 청구서가 없으면 생략합니다."
           }
         },
         "required": [
@@ -11416,7 +12355,8 @@
           "remainingAmount",
           "estimate",
           "shareUrl",
-          "payments"
+          "payments",
+          "sendRequestedAt"
         ]
       },
       "WorkProgressResponse": {
@@ -12190,6 +13130,16 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "선택한 달에 받은 돈의 합계 (원)"
+          },
+          "dueCounts": {
+            "$ref": "#/components/schemas/SettlementDueCounts",
+            "description": "전체·지남·오늘·이번 주 탭에 붙일 건수입니다. 선택한 탭과 페이지를 적용하기 전에 집계합니다."
+          },
+          "monthlyCompletedDealCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "선택한 달에 입금 완료한 거래 수입니다. 생략된 month는 한국 날짜 기준 이번 달입니다. 미수 거래의 탭과 페이지 조건을 적용하지 않습니다."
           }
         },
         "required": [
@@ -12198,7 +13148,9 @@
           "size",
           "totalCount",
           "totalRemainingAmount",
-          "monthlyReceivedAmount"
+          "monthlyReceivedAmount",
+          "dueCounts",
+          "monthlyCompletedDealCount"
         ]
       },
       "SaveCustomerRequest": {
