@@ -70,6 +70,17 @@
 | 견적 열람·수락 알림 수신 여부 | `estimate_notifications_enabled` | 견적 열람·수락 알림을 받을지 여부 |
 | 입금 예정일 알림 수신 여부 | `payment_notifications_enabled` | 입금 예정일 알림을 받을지 여부 |
 
+### 인증 세션 `AuthSession` (`auth_session`)
+
+로그인할 때 발급한 서비스 토큰 한 쌍을 관리한다. 회원은 여러 세션을 가질 수 있다.
+
+| 한글명 | 컬럼 | 정의 |
+|---|---|---|
+| 액세스 토큰 해시 | `access_token_hash` | 보호 API에 사용하는 서비스 액세스 토큰의 해시 |
+| 갱신 토큰 해시 | `refresh_token_hash` | 토큰 갱신과 로그아웃에 사용하는 갱신 토큰의 해시 |
+| 액세스 토큰 만료 시각 | `access_token_expires_at` | 액세스 토큰을 사용할 수 있는 기한 |
+| 갱신 토큰 만료 시각 | `refresh_token_expires_at` | 세션의 최종 만료 시각 |
+
 ### 사업장 `Business` (`business`)
 
 회원의 공급자·계좌 정보이자 거래의 소유 단위

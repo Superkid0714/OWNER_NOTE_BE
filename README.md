@@ -18,6 +18,22 @@ JDK 21을 설정하고 저장소 루트에서 실행합니다.
 `contextLoads()`는 `test` 프로필로 애플리케이션 컨텍스트가 로드되는지 확인합니다.
 `./gradlew build`로 테스트를 실행하고 `build/libs/`에 JAR을 생성합니다.
 
+## 카카오 로그인
+
+`POST /api/v1/auth/social/kakao`는 카카오 SDK에서 받은 `accessToken`을 JSON으로 받습니다.
+서버는 `OWNERNOTE_AUTH_KAKAO_APP_ID`에 설정한 카카오 앱의 숫자 ID와 토큰의 발급 앱을 비교합니다.
+앱 ID가 없으면 로그인 요청에 `503 AUTH_TEMPORARILY_UNAVAILABLE`을 반환합니다.
+
+기본 `local` 프로필은 DB 연결을 끄므로, 로컬에서 로그인까지 실행할 때는 별도 MySQL 개발 DB를 준비하고
+`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`와 앱 ID를 설정합니다.
+개발 DB에는 `member`와 `auth_session` 테이블이 필요합니다. 빈 로컬 테스트 DB에서는 다음 명령으로 테이블을 생성할 수 있습니다.
+
+```sh
+./gradlew bootRun --args='--spring.profiles.active=kakao --spring.jpa.hibernate.ddl-auto=update'
+```
+
+카카오 응답을 모의로 처리하는 통합 테스트는 `./gradlew test --tests '*KakaoLoginTests'`로 실행합니다.
+
 ## 헬스 체크
 
 서버를 실행한 뒤 다른 터미널에서 확인합니다. 포트를 변경했다면 주소에도 반영합니다.
