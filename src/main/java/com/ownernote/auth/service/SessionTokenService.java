@@ -3,6 +3,7 @@ package com.ownernote.auth.service;
 import com.ownernote.auth.controller.dto.SessionTokens;
 import com.ownernote.auth.domain.AuthSession;
 import com.ownernote.auth.repository.AuthSessionRepository;
+import com.ownernote.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,15 @@ public class SessionTokenService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AuthSessionRepository sessions;
+    private final MemberRepository members;
+
+    public Long authenticate(String accessToken) {
+        return sessions.findByAccessTokenHash(hash(accessToken))
+                .filter(session -> session.allowsAccessAt(Instant.now()))
+                .map(AuthSession::getMemberId)
+                .filter(members::existsById)
+                .orElseThrow(() -> new AuthException(AuthError.UNAUTHENTICATED));
+    }
 
     public SessionTokens issue(Long memberId) {
         Instant now = Instant.now();
@@ -47,7 +57,7 @@ public class SessionTokenService {
 
     private String hash(String token) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", exception);

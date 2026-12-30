@@ -36,6 +36,10 @@ public class AuthSession extends BaseTimeEntity {
     @Column(nullable = false)
     private Instant refreshTokenExpiresAt;
 
+    public boolean allowsAccessAt(Instant now) {
+        return now.isBefore(accessTokenExpiresAt) && now.isBefore(refreshTokenExpiresAt);
+    }
+
     public static AuthSession create(Long memberId, String accessTokenHash, String refreshTokenHash,
                                      Instant accessTokenExpiresAt, Instant refreshTokenExpiresAt) {
         if (!accessTokenExpiresAt.isBefore(refreshTokenExpiresAt)) {

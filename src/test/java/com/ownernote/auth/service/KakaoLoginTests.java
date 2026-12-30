@@ -1,5 +1,6 @@
 package com.ownernote.auth.service;
 
+import com.ownernote.auth.controller.AccessTokenFilter;
 import com.ownernote.auth.repository.AuthSessionRepository;
 import com.ownernote.global.logging.RequestIdFilter;
 import com.ownernote.member.domain.Member;
@@ -47,6 +48,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -66,6 +68,8 @@ class KakaoLoginTests {
     @Autowired
     private RequestIdFilter requestIdFilter;
     @Autowired
+    private AccessTokenFilter accessTokenFilter;
+    @Autowired
     private MemberRepository members;
     @MockitoSpyBean
     private AuthSessionRepository sessions;
@@ -78,7 +82,7 @@ class KakaoLoginTests {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(requestIdFilter).build();
+        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(requestIdFilter, accessTokenFilter).build();
     }
 
     @AfterEach
@@ -114,6 +118,16 @@ class KakaoLoginTests {
         assertThat(first.path("refreshToken")).isNotEqualTo(second.path("refreshToken"));
         assertSession(first, member.getMemberId());
         assertSession(second, member.getMemberId());
+
+        mvc.perform(get("/api/v1/members/me").header(HttpHeaders.AUTHORIZATION,
+                        "Bearer " + second.path("accessToken").asString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(member.getMemberId().toString()))
+                .andExpect(jsonPath("$.provider").value("KAKAO"));
+        mvc.perform(get("/api/v1/members/me").header(HttpHeaders.AUTHORIZATION,
+                        "Bearer " + second.path("refreshToken").asString()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
     }
 
     @Test

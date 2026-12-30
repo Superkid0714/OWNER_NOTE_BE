@@ -5,6 +5,7 @@ import com.ownernote.auth.service.AuthException;
 import com.ownernote.common.controller.dto.ErrorDetail;
 import com.ownernote.common.controller.dto.ErrorResponse;
 import com.ownernote.common.controller.dto.FieldError;
+import com.ownernote.member.controller.MemberController;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.dao.TransientDataAccessException;
@@ -18,12 +19,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.List;
 
 @Slf4j
-@RestControllerAdvice(assignableTypes = KakaoLoginController.class)
+@RestControllerAdvice(assignableTypes = {KakaoLoginController.class, MemberController.class})
 public class AuthExceptionHandler {
 
     @ExceptionHandler(AuthException.class)
     public ResponseEntity<ErrorResponse> handle(AuthException exception) {
         ResponseEntity.BodyBuilder response = response(exception.getError());
+        if (exception.getError() == AuthError.UNAUTHENTICATED) {
+            response.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        }
         if (exception.getRetryAfter() != null) {
             response.header(HttpHeaders.RETRY_AFTER, exception.getRetryAfter());
         }
@@ -38,7 +42,7 @@ public class AuthExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception exception) {
-        log.error("카카오 로그인 요청 처리 실패: {}", exception.getClass().getSimpleName());
+        log.error("인증 요청 처리 실패: {}", exception.getClass().getSimpleName());
         AuthError error = AuthError.INTERNAL_ERROR;
         return response(error).body(body(error, List.of()));
     }

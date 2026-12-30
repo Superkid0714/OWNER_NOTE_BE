@@ -10,6 +10,8 @@ public enum AuthError {
     INVALID_JSON(HttpStatus.BAD_REQUEST, "JSON 요청 본문을 확인해 주세요.", false),
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "입력값을 확인해 주세요.", false),
     INVALID_PROVIDER_CREDENTIAL(HttpStatus.UNAUTHORIZED, "소셜 로그인을 다시 진행해 주세요.", false),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요.", false),
+    RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 정보를 찾을 수 없어요.", false),
     REQUEST_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "인증 요청이 너무 큽니다.", false),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "JSON 형식으로 요청해 주세요.", false),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요.", true),
