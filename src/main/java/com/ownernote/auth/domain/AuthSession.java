@@ -36,25 +36,51 @@ public class AuthSession extends BaseTimeEntity {
     @Column(nullable = false)
     private Instant refreshTokenExpiresAt;
 
+    private Instant endedAt;
+
     public boolean allowsAccessAt(Instant now) {
-        return now.isBefore(accessTokenExpiresAt) && now.isBefore(refreshTokenExpiresAt);
+        return isActiveAt(now) && now.isBefore(accessTokenExpiresAt);
+    }
+
+    public boolean isActiveAt(Instant now) {
+        return endedAt == null && now.isBefore(refreshTokenExpiresAt);
+    }
+
+    public boolean hasRefreshToken(String refreshTokenHash) {
+        return this.refreshTokenHash.equals(refreshTokenHash);
+    }
+
+    public void end(Instant now) {
+        if (isActiveAt(now)) {
+            endedAt = now;
+        }
+    }
+
+    public void rotate(String accessTokenHash, String refreshTokenHash, Instant accessTokenExpiresAt, Instant now) {
+        if (!isActiveAt(now) || !now.isBefore(accessTokenExpiresAt) || hasRefreshToken(refreshTokenHash)) {
+            throw new IllegalArgumentException("활성 세션에 새 토큰을 발급해야 합니다.");
+        }
+        setTokens(accessTokenHash, refreshTokenHash, accessTokenExpiresAt);
     }
 
     public static AuthSession create(Long memberId, String accessTokenHash, String refreshTokenHash,
                                      Instant accessTokenExpiresAt, Instant refreshTokenExpiresAt) {
-        if (!accessTokenExpiresAt.isBefore(refreshTokenExpiresAt)) {
-            throw new IllegalArgumentException("액세스 토큰은 세션보다 먼저 만료되어야 합니다.");
+        AuthSession session = new AuthSession();
+        session.memberId = memberId;
+        session.refreshTokenExpiresAt = refreshTokenExpiresAt;
+        session.setTokens(accessTokenHash, refreshTokenHash, accessTokenExpiresAt);
+        return session;
+    }
+
+    private void setTokens(String accessTokenHash, String refreshTokenHash, Instant accessTokenExpiresAt) {
+        if (accessTokenExpiresAt.isAfter(refreshTokenExpiresAt)) {
+            throw new IllegalArgumentException("액세스 토큰은 세션보다 오래 유효할 수 없습니다.");
         }
         if (accessTokenHash.equals(refreshTokenHash)) {
             throw new IllegalArgumentException("액세스 토큰과 갱신 토큰은 서로 달라야 합니다.");
         }
-
-        AuthSession session = new AuthSession();
-        session.memberId = memberId;
-        session.accessTokenHash = accessTokenHash;
-        session.refreshTokenHash = refreshTokenHash;
-        session.accessTokenExpiresAt = accessTokenExpiresAt;
-        session.refreshTokenExpiresAt = refreshTokenExpiresAt;
-        return session;
+        this.accessTokenHash = accessTokenHash;
+        this.refreshTokenHash = refreshTokenHash;
+        this.accessTokenExpiresAt = accessTokenExpiresAt;
     }
 }

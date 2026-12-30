@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.List;
 
 @Slf4j
-@RestControllerAdvice(assignableTypes = {KakaoLoginController.class, MemberController.class})
+@RestControllerAdvice(assignableTypes = {KakaoLoginController.class, SessionController.class, MemberController.class})
 public class AuthExceptionHandler {
 
     @ExceptionHandler(AuthException.class)

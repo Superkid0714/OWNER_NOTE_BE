@@ -26,7 +26,7 @@ JDK 21을 설정하고 저장소 루트에서 실행합니다.
 
 기본 `local` 프로필은 DB 연결을 끄므로, 로컬에서 로그인까지 실행할 때는 별도 MySQL 개발 DB를 준비하고
 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`와 앱 ID를 설정합니다.
-개발 DB에는 `member`와 `auth_session` 테이블이 필요합니다. 빈 로컬 테스트 DB에서는 다음 명령으로 테이블을 생성할 수 있습니다.
+개발 DB에는 `member`, `auth_session`, `used_refresh_token` 테이블이 필요합니다. 빈 로컬 테스트 DB에서는 다음 명령으로 테이블을 생성할 수 있습니다.
 
 ```sh
 ./gradlew bootRun --args='--spring.profiles.active=kakao --spring.jpa.hibernate.ddl-auto=update'
