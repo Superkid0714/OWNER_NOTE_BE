@@ -86,6 +86,17 @@
 
 이미 교체한 갱신 토큰의 해시를 세션 ID와 함께 보관한다. 같은 토큰이 다시 제출되면 해당 세션을 종료한다.
 
+### Apple 로그인 시도 `AppleLoginChallenge` (`apple_login_challenge`)
+
+Apple 인증 요청과 ID 토큰을 연결하는 일회용 시도다.
+
+| 한글명 | 컬럼 | 정의 |
+|---|---|---|
+| 로그인 시도 ID | `challenge_id` | Apple 로그인 시작 요청에서 발급하는 일회용 ID |
+| 일회용 값 | `nonce` | Apple 인증 요청과 ID 토큰의 값을 대조하는 데 사용 |
+| 시도 만료 시각 | `expires_at` | 로그인 시도를 사용할 수 있는 기한 |
+| 시도 사용 시각 | `consumed_at` | 일회용 값이 확인되고 로그인 시도가 사용된 시각 |
+
 ### 사업장 `Business` (`business`)
 
 회원의 공급자·계좌 정보이자 거래의 소유 단위

@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Component
 @Profile("!local")
@@ -30,28 +31,61 @@ class AuthRequestReader {
     private final JsonMapper mapper;
 
     String readToken(HttpServletRequest request, String field, int maxLength) {
+        JsonNode body = readObject(request);
+        List<FieldError> errors = unknownFields(body, List.of(field), "");
+        JsonNode value = body.path(field);
+        FieldErrorCode error = validateToken(value, maxLength);
+        if (error != null) {
+            errors.add(new FieldError(field, error));
+        }
+        requireNoErrors(errors);
+        return value.asString();
+    }
+
+    JsonNode readObject(HttpServletRequest request, List<String> allowedFields) {
+        JsonNode body = readObject(request);
+        checkFields(body, allowedFields, "");
+        return body;
+    }
+
+    private JsonNode readObject(HttpServletRequest request) {
         requireJson(request.getContentType());
         JsonNode body = readBody(request);
         if (!body.isObject()) {
-            throw new AuthException(AuthError.VALIDATION_FAILED, List.of(new FieldError("body", FieldErrorCode.INVALID_TYPE)));
+            throw invalidField("body", FieldErrorCode.INVALID_TYPE);
         }
+        return body;
+    }
 
-        List<FieldError> errors = new ArrayList<>();
-        body.propertyNames().stream()
-                .filter(name -> !field.equals(name))
+    void checkFields(JsonNode body, List<String> allowedFields, String prefix) {
+        requireNoErrors(unknownFields(body, allowedFields, prefix));
+    }
+
+    private List<FieldError> unknownFields(JsonNode body, List<String> allowedFields, String prefix) {
+        return body.propertyNames().stream()
+                .filter(name -> !allowedFields.contains(name))
                 .sorted()
-                .map(name -> new FieldError(name, FieldErrorCode.UNKNOWN_FIELD))
-                .forEach(errors::add);
+                .map(name -> new FieldError(prefix + name, FieldErrorCode.UNKNOWN_FIELD))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
 
-        JsonNode token = body.path(field);
-        FieldErrorCode tokenError = validateToken(token, maxLength);
-        if (tokenError != null) {
-            errors.add(new FieldError(field, tokenError));
-        }
+    private void requireNoErrors(List<FieldError> errors) {
         if (!errors.isEmpty()) {
             throw new AuthException(AuthError.VALIDATION_FAILED, errors);
         }
+    }
+
+    String token(JsonNode body, String field, int maxLength) {
+        JsonNode token = body.path(field);
+        FieldErrorCode tokenError = validateToken(token, maxLength);
+        if (tokenError != null) {
+            throw invalidField(field, tokenError);
+        }
         return token.asString();
+    }
+
+    AuthException invalidField(String field, FieldErrorCode error) {
+        return new AuthException(AuthError.VALIDATION_FAILED, List.of(new FieldError(field, error)));
     }
 
     private void requireJson(String contentType) {

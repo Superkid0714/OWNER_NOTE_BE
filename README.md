@@ -34,6 +34,18 @@ JDK 21을 설정하고 저장소 루트에서 실행합니다.
 
 카카오 응답을 모의로 처리하는 통합 테스트는 `./gradlew test --tests '*KakaoLoginTests'`로 실행합니다.
 
+## Apple 로그인
+
+Apple 네이티브 앱의 번들 ID를 `OWNERNOTE_AUTH_APPLE_CLIENT_ID`에 넣습니다.
+Apple 개발자 계정의 Sign in with Apple 키로 발급한 클라이언트 시크릿 JWT는
+`OWNERNOTE_AUTH_APPLE_CLIENT_SECRET`으로 주입합니다. 클라이언트 시크릿은 만료 전에 교체합니다.
+개발 DB에는 `apple_login_challenge` 테이블도 추가합니다.
+
+앱은 먼저 `POST /api/v1/auth/social/apple/challenges`에 빈 JSON 객체를 보냅니다.
+응답의 `nonce`를 Apple 인증 요청에 그대로 넣고,
+인증을 마치면 `challengeId`, `identityToken`, `authorizationCode`를 로그인 요청에 보냅니다.
+만료되거나 사용한 로그인 시도는 다시 쓸 수 없습니다.
+
 ## 헬스 체크
 
 서버를 실행한 뒤 다른 터미널에서 확인합니다. 포트를 변경했다면 주소에도 반영합니다.
