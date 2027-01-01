@@ -46,6 +46,28 @@ Apple 개발자 계정의 Sign in with Apple 키로 발급한 클라이언트 �
 인증을 마치면 `challengeId`, `identityToken`, `authorizationCode`를 로그인 요청에 보냅니다.
 만료되거나 사용한 로그인 시도는 다시 쓸 수 없습니다.
 
+## 개발 서버 소셜 로그인 설정
+
+`deployment/compose.yaml`은 GCP 개발 서버의 다음 Blue-Green 배포에 적용할 후보 설정입니다.
+앱의 카카오 ID는 `1720564`, Apple Client ID는 `com.swyp.workandpay`입니다.
+Apple Client Secret은 GCP Secret Manager의 `ownernote-dev-apple-client-secret` 버전 1을 사용합니다.
+
+버전 1을 VM의 `/opt/swyp/deploy/secrets/ownernote.auth.apple.client-secret.v1`에
+기존 DB 비밀번호와 같은 소유권 `root:10001`, 권한 `0440`으로 준비합니다. Compose는 이 파일을
+`/run/secrets/ownernote.auth.apple.client-secret`에 읽기 전용으로 마운트하고, Spring Boot의
+`prod` 프로필은 이 경로를 속성으로 읽습니다. Apple `.p8` 파일은 팀의 비밀 저장소에 보관합니다.
+
+후보 설정을 `/opt/swyp/deploy/social-login-prep/compose.yaml`에 두면 배포 없이 아래 명령으로 검증할 수 있습니다.
+
+```sh
+sudo docker compose --project-directory /opt/swyp/deploy \
+  --env-file /opt/swyp/deploy/blue.env \
+  --file /opt/swyp/deploy/social-login-prep/compose.yaml config --quiet
+```
+
+배포할 때 검증한 후보를 `/opt/swyp/deploy/compose.yaml`에 반영합니다.
+Client Secret을 교체할 때는 새 버전 파일을 준비하고 Compose의 `file` 경로를 바꿉니다.
+
 ## 헬스 체크
 
 서버를 실행한 뒤 다른 터미널에서 확인합니다. 포트를 변경했다면 주소에도 반영합니다.
